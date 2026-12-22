@@ -378,7 +378,7 @@ Four guided workspaces matching the mark allocations:
 
 Written answers, including the four Unit 3 workspaces, are marked by your AI provider against paraphrased mark-scheme bands. Your answer, the brief and up to three marked answers from your Library are sent to it. With AI off, you mark mocks yourself, and Unit 3 workspaces only get a structure check worth at most 5 out of 10.
 
-**How far to trust the marks:** we compared them with 22 answers Pearson examiners had marked. Of the 10 in the lowest band, nine came out within 2 marks. Strong answers came out too low, code most of all (answers worth 22–24 got 12–18). The prompt was adjusted using the same 22 answers, so expect new ones to be no better than this. Use the feedback to find what to fix, not to predict a grade.
+**How far to trust the marks:** the prompt was written using 90 Unit 4 answers that Pearson examiners had marked, then checked on 20 answers it hadn't been adjusted to. On those 20, marks were out by 15% of the marks available on average, and 15 of the examiner's marks fell inside the range Atlas shows. There was no overall lean high or low, but strong answers still came out about 2 marks low and weak ones about 1 high. Evaluations are the least reliable (7 of 12 came out as 10). Unit 3 has only been tried on 8 real answers, some of which helped write its guidance: strong work was within 1 mark, weak work up to 4 too high. Flowcharts are always marked by you. These figures are for GPT-6.2 Sol through Codex; other models may differ. Use the feedback to find what to fix, not to predict a grade.
 
 ### Examiner traps & flashcards
 

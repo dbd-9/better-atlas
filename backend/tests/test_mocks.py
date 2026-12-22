@@ -122,8 +122,8 @@ def test_marking_retry_and_one_attempt(client, clock, monkeypatch):
 
     assert post("u3-plans", marks={"gantt": 1, "costs": 1}).status_code == 400
     assert post("u3-pid").json()["result"]["reason"] == "error"
-    good = marking.self_mark("u3-pid", {"document": 8, "risk": 4, "communication": 3})
-    monkeypatch.setattr(marking, "mark", lambda *a: {**good, "marked_by": "ai"})
+    criteria = marking.self_mark("u3-pid", {"document": 8, "risk": 4, "communication": 3})["criteria"]
+    monkeypatch.setattr(marking, "mark", lambda *a: marking.result(marking.ACTIVITIES["u3-pid"], criteria, "", "ai"))
     assert post("u3-pid").json()["result"]["mark"] == 15
     monkeypatch.setattr(marking, "mark", fake)
     post("u3-plans")

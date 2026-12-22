@@ -35,7 +35,7 @@ def test_marked_result_has_a_range_and_only_real_quotes(online):
     online(_reply("u3-email"))
     r = marking.mark("u3-email", ANSWER, "brief")
     assert (r["status"], r["mark"], r["max"], r["score"]) == ("marked", 22, 22, 10)
-    assert r["low"] == 20 and r["criteria"][0]["points"][0]["quote"] == "finished £800 under"
+    assert (r["low"], r["high"]) == (18, 22) and r["criteria"][0]["points"][0]["quote"] == "finished £800 under"
     online(_reply("u3-email", quote="words the student never wrote"))
     assert marking.mark("u3-email", ANSWER)["criteria"][0]["points"][0]["quote"] == ""
 
@@ -51,8 +51,18 @@ def test_bad_replies_and_failures_never_become_marks(online, monkeypatch):
     assert marking.mark("u4-pseudocode", ANSWER)["reason"] == "off"
 
 
+def test_every_activity_has_a_range_that_stays_on_the_paper(online):
+    for aid, activity in marking.ACTIVITIES.items():
+        for share in (0, 0.5, 1):
+            online(_reply(aid, share))
+            r = marking.mark(aid, ANSWER, examples=[])
+            assert 0 <= r["low"] <= r["mark"] <= r["high"] <= activity["max"]
+            assert (r["high"] == 0) == (share == 0)
+
+
 def test_self_mark_checks_the_range():
-    assert marking.self_mark("u4-flowchart", {"flowchart": 7})["high"] == 7
+    r = marking.self_mark("u4-flowchart", {"flowchart": 7})
+    assert (r["low"], r["high"]) == (7, 7)
     for bad in ({}, {"flowchart": 11}, {"flowchart": True}):
         with pytest.raises(ValueError):
             marking.self_mark("u4-flowchart", bad)
@@ -134,3 +144,39 @@ def test_anchors_never_include_the_answer_being_marked(monkeypatch):
     monkeypatch.setattr(examiner, "examples", lambda _conn: rows)
     picked = examiner.anchors(None, "u4-evaluation", "Answer  number 5")
     assert [e["mark"] for e in picked] == [3, 12]
+
+
+def test_anchors_cover_every_band_and_skip_huge_answers(monkeypatch):
+    from app import examiner
+
+    rows = [{"activity_id": "u4-code", "mark": m, "band": b, "commentary": "", "answer": f"program {i} for {m}"} for i, (m, b) in enumerate([(24, 4)] * 9 + [(14, 3), (8, 2), (3, 1)])]
+    rows.insert(0, {"activity_id": "u4-code", "mark": 10, "band": 2, "commentary": "", "answer": "x" * (examiner.MAX_ANCHOR + 1)})
+    monkeypatch.setattr(examiner, "examples", lambda _conn: rows)
+    assert [e["mark"] for e in examiner.anchors(None, "u4-code", "mine")] == [3, 8, 14, 24, 24, 24]
+
+
+def test_transcribed_answers_replace_the_pdf_text(client, monkeypatch, tmp_path):
+    from app import config, examiner
+    from app.db import get_db
+
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
+    assert examiner.transcribed() == []
+    path = tmp_path / "marked_examples.json"
+    path.write_text("not json")
+    assert examiner.transcribed() == []
+    email = {"success": 3, "review": 8, "lessons": 5, "communication": 4}
+    path.write_text(json.dumps([
+        {"activity_id": "u4-testplan", "marks": {"testplan": 6}, "commentary": "Thorough", "answer": "1 | Too low | 0 | Rejected", "source": "June 2030 examiner report"},
+        {"activity_id": "u3-email", "marks": email, "answer": "Dear sponsor, the project closed on time.", "source": "Marked work"},
+        {"activity_id": "u3-email", "marks": {"success": 3}, "answer": "Half marked"},
+        {"activity_id": "u4-testplan", "marks": {"testplan": 7}, "answer": "Too many marks"},
+        {"activity_id": "nope", "marks": {}, "answer": "x"}, "junk",
+    ]))
+    assert [(e["mark"], e["band"]) for e in examiner.transcribed()] == [(6, 3), (20, 0)]
+
+    shown = client.get("/api/practice/examiner").json()["examples"]
+    plan = next(e for e in shown if e["activity_id"] == "u4-testplan")
+    assert plan["answer"].startswith("1 | Too low") and "marks" not in plan
+    assert not any(e["activity_id"] == "u3-email" for e in shown)  # four grids, so no single band to guess
+    with get_db() as conn:
+        assert examiner.anchors(conn, "u3-email", "mine")[0]["marks"] == email

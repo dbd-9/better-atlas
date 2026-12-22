@@ -23,12 +23,20 @@ Unit 4 is 5, 6 and 7 January 2027 (three 2-hour sittings, 68 marks). Unit 3 is P
 All seven parts are built: marker, writing lab, timed mocks, costing, planner, less solar, Beat the examiner.
 
 Checked: 241 backend tests; 34 Playwright tests in desktop Chromium; `exam-tools.spec.ts` also at 390 px dark and 320 px in Chromium; one real AI marking and Beat the examiner in a browser; startup on a copy of the real database.
-Not checked: Firefox (Playwright's build isn't installed) and Safari; AI marking of a whole mock; AI marks for Unit 3, test plans and testing evidence against real examiner marks, because the Library has no marked examples of those.
+Not checked: Firefox (Playwright's build isn't installed) and Safari; AI marking of a whole mock; AI marks from providers other than Codex.
 
 ## Known limits
-- The marker is too low on strong answers. Against 22 examiner-marked answers: band 1 was within 2 marks 9 times out of 10; evaluations worth 12 got 6 and 7; code worth 22-24 got 12-18. The code in the reports may be extracts, which would explain part of that. `mark()` sends up to three marked Library answers as a standard (`examiner.anchors`), never the one being marked. The prompt was tuned on the same 22, so don't tune further without new examples.
 - Unit 3 costing: the written justification is saved but not scored.
 - Setting up a mock adds its generated paper to the practice scenarios.
 
 ## Left
 - Start the app with `./scripts/start.sh`; the first start creates the `mocks` table and adds the new scenarios.
+
+## AI marker (finished 22 December)
+- `marking.py` holds the prompt, the notes for each activity and `SPREAD`, the width of the range shown. `examiner.anchors` sends up to six marked answers, taken from every band.
+- Examples come from `data/marked_examples.json` when it exists (142 full answers, 8 of them Unit 3), and from the PDF text of the reports otherwise. `data/marker-test/build_examples.py` rebuilds it. It is Pearson's text, so it stays out of git; without it the marker has fewer, shorter examples.
+- Results with GPT-6.2 Sol, default effort. Tuning answers (90): 11% of marks out on average, 67% in the same band, 80 inside the range. Held-back answers (20): 15% out, 35% in the same band, 15 inside the range. Quote the held-back figures.
+- Held-back series: June 2019, January 2022, June 2022, January 2023, June 2023. 20 of the 44 answers in them have been used. The other 24 are unused, so don't read them or tune on them. Running `bench.py test codex-cli:gpt-6.2-sol:default v5` marks only the ones left.
+- `data/marker-test/` also has the transcriptions (`out/`), cached replies (`runs/`), `bench.py` and `u3check.py`. The scripts expect to sit next to `gold/out`, `gold/runs` and a copy of the database called `lib.db`.
+- Tried and dropped: medium effort (no better) and marking twice (nearly the same mark both times).
+- Weak spots: evaluations, and weak Unit 3 work coming out too high. Unit 3 has too few fully marked answers to tune further.

@@ -21,6 +21,12 @@ export interface Marked {
   next_fix?: string
 }
 
+function caveat(activityId: string) {
+  if (activityId.startsWith('u3-')) return 'Unit 3 marks have only been checked against a few real ones. Use this to find what to fix, not to predict a grade.'
+  if (activityId === 'u4-evaluation') return 'Evaluations are the hardest to mark, even for examiners. Use this to find what to fix, not to predict a grade.'
+  return 'When we checked, about 3 in 4 real examiner marks fell inside this range. Use it to find what to fix, not to predict a grade.'
+}
+
 /** One marked activity: band and range per criterion, with the lines that earned or lost marks. */
 export function MarkResult({ result }: { result: Marked }) {
   if (result.status !== 'marked') {
@@ -32,7 +38,7 @@ export function MarkResult({ result }: { result: Marked }) {
         <strong>{result.low === result.high ? result.high : `${result.low}–${result.high}`}</strong>
         <span>out of {result.max}{result.marked_by === 'you' ? ' · marked by you' : ' · likely range, not an official mark'}</span>
       </div>
-      {result.marked_by === 'ai' && <p className="mk-caveat">AI marks run low on strong answers, so use this to find what to fix, not to predict a grade.</p>}
+      {result.marked_by === 'ai' && <p className="mk-caveat">{caveat(result.activity_id)}</p>}
       {result.next_fix && <p className="mk-next"><b>Fix first:</b> {result.next_fix}</p>}
       {result.criteria?.map((c) => (
         <section key={c.id} className="mk-criterion">

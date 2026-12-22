@@ -67,7 +67,7 @@ export default function ExaminerLab() {
         <header>
           <div>
             <h2>{item.label}</h2>
-            <p className="card-sub">A real student answer, marked out of {item.max}. Layout can shift when it’s read from the PDF.</p>
+            <p className="card-sub">A real student answer, marked out of {item.max}. Tables and screenshots are shown as text.</p>
           </div>
           <span className="badge outline">{tally.right} right of {tally.seen}</span>
         </header>
