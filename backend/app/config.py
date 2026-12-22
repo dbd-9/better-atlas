@@ -44,11 +44,30 @@ OPENCODE_API_BASE_URL = os.environ.get("OPENCODE_API_BASE_URL", "https://opencod
 OPENCODE_BASE_URL = os.environ.get("OPENCODE_BASE_URL", OPENCODE_GO_BASE_URL).rstrip("/")
 OPENCODE_MODEL = os.environ.get("OPENCODE_MODEL", "deepseek-v4.1-flash").strip()
 
+APP_VERSION = "1.1.0"
+
 MAX_MATERIALS_BYTES = int(float(os.environ.get("ATLAS_MAX_GB", "5")) * 1024**3)
 MAX_UPLOAD_REQUEST_BYTES = 2 * 1024**3  # 2 GB per individual request/file
 MAX_EXTRACTED_BYTES = 8 * 1024**3
 MAX_CHUNK_CHARS = 1400
 WEB_ENABLED = os.environ.get("ATLAS_WEB_ENABLED", "1") not in ("0", "false", "False")
+
+
+def _env_flag(name: str, default: bool) -> bool:
+    raw = os.environ.get(name, "").strip().lower()
+    if not raw:
+        return default
+    return raw in ("1", "true", "yes", "on")
+
+
+# The interface the server was started on (scripts/start.py and Docker pass it through).
+ATLAS_HOST = os.environ.get("ATLAS_HOST", "127.0.0.1").strip() or "127.0.0.1"
+_BOUND_TO_LOOPBACK = ATLAS_HOST in ("127.0.0.1", "localhost", "::1") or ATLAS_HOST.startswith("127.")
+# The Python lab runs learners' code as your user. Allow it by default only when nothing but this
+# machine can reach the server; set ATLAS_ALLOW_CODE_RUN=1 to opt in on a trusted network.
+CODE_RUN_ENABLED = _env_flag("ATLAS_ALLOW_CODE_RUN", _BOUND_TO_LOOPBACK)
+# Tutor's last-resort fetch through the third-party r.jina.ai reader shares the URL with that service.
+JINA_READER_ENABLED = _env_flag("ATLAS_JINA_READER", False)
 
 
 def ensure_dirs() -> None:

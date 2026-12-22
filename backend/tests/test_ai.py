@@ -6,7 +6,6 @@ from app import ai
 
 
 def test_ai_classification_refines_pending_file(client, monkeypatch):
-    ai_info = {"configured": False}
     monkeypatch.setattr(ai, "ai_configured", lambda: True)
     monkeypatch.setattr(ai, "WEB_ENABLED", False)
     monkeypatch.setattr(ai, "OPENCODE_MODEL", "test-model")

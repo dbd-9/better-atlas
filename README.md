@@ -18,7 +18,7 @@ Atlas turns your notes, mocks, examiner reports and lessons into a focused revis
 
 **New here?** Use the concise **[quick setup guide](QUICKSTART.md)** — it covers the source-ZIP download, macOS/Linux/Windows launch commands, safe preview mode, Docker and connecting a provider. **Latest release:** [Atlas v1.1.0](https://github.com/danisyntax/atlas/releases/tag/v1.1.0) ([source ZIP](https://github.com/danisyntax/atlas/releases/download/v1.1.0/atlas-v1.1.0-source.zip), [SHA-256 checksums](https://github.com/danisyntax/atlas/releases/download/v1.1.0/SHA256SUMS.txt)). Both [`main`](https://github.com/danisyntax/atlas/tree/main) and [`devbranch`](https://github.com/danisyntax/atlas/tree/devbranch) include all v1.1.0 updates.
 
-> **Security note:** Atlas is single-user and local-first with **no login or authentication**. Bind to `127.0.0.1` (the default) and never expose port `8000` directly to the public internet. Nothing leaves your computer except when you switch on AI or web features with your own credentials.
+> **Security note:** Atlas is single-user and local-first with **no login or authentication**. Bind to `127.0.0.1` (the default) and never expose port `8000` directly to the public internet. Nothing leaves your computer except when you switch on AI or web features with your own credentials. The server refuses unknown `Host` names (DNS-rebinding guard) and cross-site changes, and the Python lab only runs code by default when Atlas is bound to loopback — see [Network safety](#network-safety).
 
 **Requirements:** Python 3.12 with [uv](https://docs.astral.sh/uv/), plus Node.js 20+ / npm to build the interface. The launcher installs missing Python and frontend dependencies on its first run.
 
@@ -131,7 +131,7 @@ For **Custom API → Custom JSON**, Atlas sends exactly what you describe:
 
 ### `.env` fallback
 
-`.env` (ignored by git) is optional. For OpenCode it can provide `OPENCODE_API_KEY`, `OPENCODE_MODEL` (default `deepseek-v4.1-flash`), `OPENCODE_BASE_URL` (default Go endpoint) and optional `OPENCODE_GO_BASE_URL` / `OPENCODE_API_BASE_URL`. Values saved in Settings override `.env`; the environment key is only used for the OpenCode provider pointed at an official `opencode.ai` endpoint. Other providers are configured in the app only. See `.env.example` for every variable (`ATLAS_DATA_DIR`, `ATLAS_HOST`, `PORT`, `ATLAS_MAX_GB`, `ATLAS_WEB_ENABLED`, `ATLAS_FRONTEND_DIST`).
+`.env` (ignored by git) is optional. For OpenCode it can provide `OPENCODE_API_KEY`, `OPENCODE_MODEL` (default `deepseek-v4.1-flash`), `OPENCODE_BASE_URL` (default Go endpoint) and optional `OPENCODE_GO_BASE_URL` / `OPENCODE_API_BASE_URL`. Values saved in Settings override `.env`; the environment key is only used for the OpenCode provider pointed at an official `opencode.ai` endpoint. Other providers are configured in the app only. See `.env.example` for every variable (`ATLAS_DATA_DIR`, `ATLAS_HOST`, `PORT`, `ATLAS_MAX_GB`, `ATLAS_WEB_ENABLED`, `ATLAS_JINA_READER`, `ATLAS_ALLOW_CODE_RUN`, `ATLAS_ALLOWED_HOSTS`, `ATLAS_ALLOWED_ORIGINS`, `ATLAS_FRONTEND_DIST`).
 
 The **sidebar divides Unit 3 and Unit 4 into two dedicated tabs** (purple for Unit 3, blue for Unit 4), with a **Shared** section underneath for **Library** and **Tutor**. Switching tabs scopes Overview, Learn, Practice, Post-exam review, Grades and the Next Session card to the active unit; on phones a compact `U3 | U4` switcher sits in the top bar. The sidebar can also be minimised to a 78 px icon rail (with `U3`/`U4` micro toggles) beside the Atlas breadcrumb; the preference is remembered across reloads. On phones/tablets the sidebar becomes a slide-out drawer.
 
@@ -237,7 +237,15 @@ A CodeMirror 6 editor with Python syntax highlighting, line numbers, a console, 
 
 Checks combine hidden/sample I/O tests (stdout matches, exact quote counts, forbidden output, files created with correct content) with static AST/regex checks (loop, exception handling, `elif`, append mode, informative comments, prompt inside loop). Reference solutions are tested at **10/10**; starters score **1–3/10**.
 
-`Run` executes `solution.py` in an isolated temp folder with a 3-second timeout, minimal environment and no access to your API key. `Check my work` runs the scenario tests. Every attempt saves the code and feedback so you can reload it. The runner is cross-platform (it passes the Windows system directory and disables `start_new_session` on Windows).
+`Run` executes your code in a throwaway temp folder with a 3-second timeout and a minimal environment. `Check my work` runs the scenario tests. Every attempt saves the code and feedback so you can reload it.
+
+The code runs as your user, so Atlas guards it in layers (`backend/app/sandbox_boot.py`, `python_runner.py`):
+
+- an **audit hook** that refuses to read files outside the run folder and the Python installation (so `data/atlas.db`, `.env` and your home folder are out of reach), to write outside the run folder, to open sockets, to start processes or to load `ctypes`;
+- **resource limits** on macOS/Linux: CPU time, 8 MB per file (which also caps console output), 64 open files, no child processes and, on Linux, 1 GB of memory. Windows gets the wall-clock timeout only;
+- **network exposure**: Run and Check are switched off unless Atlas listens on loopback or `ATLAS_ALLOW_CODE_RUN=1` is set.
+
+Python audit hooks are defence in depth, not a hard sandbox — determined code can get around them — so keep the runner on a machine only you can reach.
 
 ### Progress logging & persistence
 
@@ -392,7 +400,7 @@ Only Units 3 and 4 are modelled, starting blank on a fresh installation.
 
 - Powered by the **Atlas Revision Guide teaching skill** (`backend/app/skills/revision-guide/SKILL.md`): synthesises uploaded PDFs, textbooks, lessons and examiner insights internally and teaches directly — no defeatist *"Quick check first"* or file-inventory openers. Includes worked mini-examples, step-by-step write-up guides and one-question-at-a-time mastery checks.
 - **Retrieval & follow-ups:** searches confirmed library chunks, universal **Inbox** textbooks, lesson cards and examiner insights; sources are numbered `[S1]…` and shown as clickable chips (with a **General** badge on Inbox books). Short follow-ups (*"Break it down"*, *"What do I write up?"*) inherit the previous turn’s topic and unit so retrieval stays on target. Common BTEC acronyms (`PID`, `DFD`, `ERD`, `UAT`, `WBS`, `CPA`, `SDLC`, `BCS`, `KPI`, `SLA`, `MPP`) are expanded automatically for cleaner search results.
-- **Smart web fallback:** when **Web** is on, Atlas is in Online mode, and local sources are missing/weak (or you include an explicit URL / ask to search online), Atlas searches the web (DuckDuckGo HTML → Bing HTML → Wikipedia API fallback with BTEC acronym expansion; explicit URLs fetched directly, with Jina Reader fallback) and adds readable `[W1]…` title chips. Strong local matches skip unnecessary web calls.
+- **Smart web fallback:** when **Web** is on, Atlas is in Online mode, and local sources are missing/weak (or you include an explicit URL / ask to search online), Atlas searches the web (DuckDuckGo HTML → Bing HTML → Wikipedia API fallback with BTEC acronym expansion; explicit URLs fetched directly; only public internet addresses are fetched, each redirect is re-checked, and the Jina Reader fallback is opt-in with `ATLAS_JINA_READER=1`) and adds readable `[W1]…` title chips. Strong local matches skip unnecessary web calls.
 - **Token budget scaling:** scales output token limits (`2200` default/low, `4096` high, `6144` max) so reasoning models do not truncate the visible teaching reply.
 - In **Offline** mode it uses only your units and built-in lessons, tells you so, and makes no AI or web requests at all.
 - With a configured provider, the model receives the retrieved sources + recent chat and answers concisely with inline citations. If the provider errors, Tutor falls back to a source summary and shows the error badge — it never crashes the chat.
@@ -429,10 +437,13 @@ docker compose up -d --build
 
 - One container serves UI + API on port `8000`; `./data` is mounted at `/app/data`. A fresh volume opens the setup assistant.
 - Secrets come from `.env` via `env_file` (optional — you can also enter everything in the UI).
+- Compose publishes the port on **`127.0.0.1` only** and sets `ATLAS_ALLOW_CODE_RUN=1` for that reason. To open it to your LAN, change the mapping to `"8000:8000"` and decide whether to keep the Python runner on (see the comments in `docker-compose.yml`).
 - To reach it from other devices on your home network without Docker:
   ```bash
-  ATLAS_HOST=0.0.0.0 ./scripts/start.sh
+  ATLAS_HOST=0.0.0.0 ./scripts/start.sh            # Python lab Run/Check are off in this mode
+  ATLAS_HOST=0.0.0.0 ATLAS_ALLOW_CODE_RUN=1 ./scripts/start.sh   # only if every device on the network is yours
   ```
+  Open it by IP address (`http://192.168.1.20:8000`). To use a host name — a reverse proxy or Tailscale MagicDNS — add it to `ATLAS_ALLOWED_HOSTS`.
 - Phone and tablet access is through a browser connected to the running backend (responsive layouts down to 320 px). There is no standalone phone server, no multi-user accounts and no login — one profile per data directory. Do not expose port 8000 directly to the public internet; put it behind Tailscale or your homeserver's authenticated reverse proxy, and keep the Python practice runner on a trusted host.
 
 ---
@@ -443,7 +454,7 @@ docker compose up -d --build
 atlas/
   backend/                FastAPI + SQLite (stdlib sqlite3)
     app/
-      main.py             API routes, uploads, setup finalisation, static SPA serving
+      main.py             app, request guards, router registration, static SPA serving
       db.py               schema + helpers
       seed.py             first-run seeding (content, undated exam slots, offline default); legacy/demo opt-in
       seed_content.py     lessons, insights, scenarios, tasks, traps, flashcards, unit metadata
@@ -455,7 +466,10 @@ atlas/
       past_papers.py      Unit 4 past-paper bank, history/inbox detection, rubrics & Python scenarios
       review.py           post-exam review payload, papers, AI analysis, flowchart editor draft
       review_content.py   legacy seeded review cards and editable flowchart rebuild
-      python_runner.py    cross-platform sandboxed Python execution + scenario grading
+      python_runner.py    Python lab execution (resource limits, capped output) + scenario grading
+      sandbox_boot.py     audit-hook bootstrap that runs learner code (file/network/process guard)
+      security.py         Host (DNS-rebinding) and Origin (cross-site request) guards
+      routes/             one APIRouter per area: core, lessons, practice, library, tutor, review
       ai.py               AI runtime (DB settings/.env), Revision Guide skill loader, follow-up retrieval,
                           BTEC acronym expansion, smart web fallback, key scoping, provider requests
       skills/
@@ -489,7 +503,17 @@ atlas/
 
 - **Design:** Two Apple design skills are installed side by side in `.agents/skills/`: `apple-design` (from **dickwu/apple-design-skill** — HIG review/audit, Liquid Glass discipline, accessibility, contrast, typography, content rules) and `emil-apple-design` (from **emilkowalski/skills** — fluid interfaces, springs, interruptibility, momentum, direct manipulation). Both were used for the onboarding and provider forms: a centred rounded macOS-style window, small determinate progress bar, directional horizontal step transitions (opacity-only with reduced motion), macOS-style light/dark/system previews, SF Pro/system stack, opaque content surfaces with the alpine backdrop restricted to the window surround, 44 px touch targets on small layouts, visible keyboard focus rings, inline errors with `aria-invalid`/`aria-describedby`, and WCAG AA contrast-checked tokens (light secondary 7.3:1 on surface / 6.7:1 on surface-2, red 5.4:1, green 5.8:1, accent text 5.7:1; dark secondary 8.4:1, red 6.3:1, green 7.9:1, accent text 8.3:1; white on the action blue 5.6:1 light / 5.3:1 dark).
 - **Sidebar & navigation:** the sidebar collapses to a 78 px icon rail via the button beside the breadcrumb (state persists in `localStorage`); the top bar shows a live **Offline / Online / Online · no key** pill and a one-click mode switch. On narrow screens the sidebar stays a drawer.
-- **Single profile, local by design:** CORS is limited to localhost; API keys are masked in every response. Intended for local use or a private network/reverse proxy.
+- **Single profile, local by design:** API keys are masked in every response. Intended for local use or a private network/reverse proxy.
+
+### Network safety
+
+Atlas has no login, so it limits who can talk to it instead (`backend/app/security.py`):
+
+- **Host check.** Requests must use `localhost`, a loopback or other IP address, or a name in `ATLAS_ALLOWED_HOSTS`. This blocks DNS rebinding, where a website points its own domain at `127.0.0.1` to reach Atlas from your browser.
+- **Origin check.** `POST`/`PUT`/`PATCH`/`DELETE` requests from a browser must come from Atlas's own origin, the Vite dev server (`:5173`) or `ATLAS_ALLOWED_ORIGINS`. Requests marked `Sec-Fetch-Site: cross-site` are refused. Scripts and `curl` without an `Origin` header still work.
+- **No CORS.** The interface is served from the same origin (and proxied by Vite in development), so no other site can read Atlas's responses.
+- **Python lab** runs code only when Atlas is bound to loopback or `ATLAS_ALLOW_CODE_RUN=1` is set (see [Python lab](#python-lab-mini-ide)).
+- **Tutor fetching** refuses loopback, private, link-local and `.local` addresses, so a pasted link cannot make Atlas read your router or other local services.
 
 ### Tests
 

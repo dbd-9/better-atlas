@@ -196,7 +196,7 @@ def test_traps_recall_kind_and_incorrect_guard(client, monkeypatch):
 
 
 def test_local_date_and_paused_plan_and_over_120_today(client, monkeypatch):
-    from datetime import datetime, timedelta, timezone
+    from datetime import datetime, timezone
 
     assert progress.local_date(None) == ""
     assert progress.local_date("") == ""

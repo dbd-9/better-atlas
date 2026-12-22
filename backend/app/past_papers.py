@@ -2257,7 +2257,7 @@ def generate_varied_bundle(
 ) -> dict[str, Any]:
     """Generate a Unit 4 scenario (or full exam bundle) from the past-paper bank."""
     from .generators import (
-        _flow_exam, generate_solar_params, make_flow_scenario, make_python_scenario, make_testplan_scenario,
+        generate_solar_params, make_flow_scenario, make_python_scenario, make_testplan_scenario,
     )
     rng = random.Random(seed if seed is not None else int(time.time() * 1000) ^ uuid.uuid4().int)
     if papers is None:
@@ -2276,7 +2276,6 @@ def generate_varied_bundle(
         python["template"] = tpl["key"]
         python["series"] = tpl["series"]
         # Keep the original rich solar briefs but give the generator a full five-activity task list.
-        unit4_brief = flow["exam"]
         unit4_extra = {
             "title": f"Solar Quotation — {params['company']} {params['product']}",
             "context": flow["exam"]["context"],

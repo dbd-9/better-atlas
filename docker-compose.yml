@@ -3,12 +3,18 @@ services:
     build: .
     container_name: atlas
     ports:
-      - "8000:8000"
+      # Loopback only: Atlas has no login. To reach it from other devices, put it behind Tailscale or an
+      # authenticated reverse proxy, or change this to "8000:8000" on a network where every device is yours
+      # (then also remove ATLAS_ALLOW_CODE_RUN below, or keep it only if you trust every device).
+      - "127.0.0.1:8000:8000"
     env_file:
       - .env
     environment:
       ATLAS_DATA_DIR: /app/data
       ATLAS_MAX_GB: "5"
+      # The container listens on 0.0.0.0, which switches the Python lab off by default. The port above is
+      # published on loopback only, so running learners' code is safe to allow here.
+      ATLAS_ALLOW_CODE_RUN: "1"
     volumes:
       - ./data:/app/data
     restart: unless-stopped

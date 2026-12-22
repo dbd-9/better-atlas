@@ -5,9 +5,7 @@ import io
 import json
 import posixpath
 import re
-import shutil
 import sqlite3
-import tempfile
 import uuid
 import zipfile
 from dataclasses import dataclass, field
@@ -1100,7 +1098,6 @@ def ingest_local_path(conn: sqlite3.Connection, path: Path, rel_path: str = "", 
     if path.stat().st_size > MAX_SINGLE_UPLOAD:
         return PackOutcome(pack_id="", skipped=1, notes=[f"{path.name}: larger than 1 GB single-file limit — skipped."])
     data = path.read_bytes()
-    ext = path.suffix.lower().lstrip(".")
     pack_name = path.stem[:200]
     local_pack_id = create_pack(conn, pack_name, kind=source_kind, source_kind=source_kind, original_filename=path.name)
     outcome = ingest_bytes(

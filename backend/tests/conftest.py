@@ -13,6 +13,7 @@ os.environ["ATLAS_DATA_DIR"] = str(_TMP_ROOT / "data")
 os.environ["ATLAS_WEB_ENABLED"] = "0"
 os.environ["OPENCODE_API_KEY"] = ""
 os.environ["ATLAS_MAX_GB"] = "5"
+os.environ["ATLAS_ALLOWED_HOSTS"] = "testserver"  # TestClient's default Host header
 
 from fastapi.testclient import TestClient  # noqa: E402
 from app.main import app  # noqa: E402

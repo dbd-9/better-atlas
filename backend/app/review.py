@@ -1,7 +1,6 @@
 """Post-exam review: seeded mistakes, uploads, AI analysis of marked scripts."""
 from __future__ import annotations
 
-import json
 import sqlite3
 from typing import Any
 from urllib.parse import quote

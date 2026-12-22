@@ -7,7 +7,6 @@ import signal
 import subprocess
 import sys
 import tempfile
-import textwrap
 import time
 from pathlib import Path
 from typing import Any
@@ -16,6 +15,15 @@ from .graders import _band_for, _summary_from_checks, _check
 
 RUN_TIMEOUT_SECONDS = 3.0
 MAX_OUTPUT_CHARS = 20_000
+
+
+BOOTSTRAP = Path(__file__).with_name("sandbox_boot.py")
+
+
+def _read_capped(fh, limit: int = MAX_OUTPUT_CHARS) -> str:
+    fh.seek(0)
+    # UTF-8 uses at most 4 bytes per character; trim to the character limit after decoding.
+    return fh.read(limit * 4).decode("utf-8", errors="replace")[:limit]
 
 
 def _run_process(code: str, stdin_text: str, cwd: str, timeout: float = RUN_TIMEOUT_SECONDS) -> dict[str, Any]:
@@ -28,37 +36,39 @@ def _run_process(code: str, stdin_text: str, cwd: str, timeout: float = RUN_TIME
         "PYTHONIOENCODING": "utf-8",
         "PYTHONDONTWRITEBYTECODE": "1",
         "LANG": "en_GB.UTF-8",
+        "ATLAS_RUN_CPU_SECONDS": str(int(timeout) + 2),
     }
     if os.name == "nt":
         # Python needs the Windows system directory even in an isolated child environment.
         env.update({k: os.environ[k] for k in ("SYSTEMROOT", "WINDIR") if k in os.environ})
         env.update(TEMP=cwd, TMP=cwd)
     started = time.monotonic()
-    proc = subprocess.Popen(
-        [sys.executable, "-I", "main.py"],
-        cwd=cwd,
-        stdin=subprocess.PIPE,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        env=env,
-        start_new_session=os.name != "nt",
-    )
-    timed_out = False
-    try:
-        stdout, stderr = proc.communicate(input=stdin_text, timeout=timeout)
-    except subprocess.TimeoutExpired:
-        timed_out = True
+    # Output goes to files outside the run folder (not pipes), so a print loop cannot fill the
+    # server's memory: the child's file-size limit caps them and only the first part is read back.
+    with tempfile.TemporaryDirectory(prefix="atlas_out_") as out_dir, \
+            open(Path(out_dir) / "stdout", "w+b") as out_f, open(Path(out_dir) / "stderr", "w+b") as err_f:
+        proc = subprocess.Popen(
+            [sys.executable, "-I", str(BOOTSTRAP)],
+            cwd=cwd,
+            stdin=subprocess.PIPE,
+            stdout=out_f,
+            stderr=err_f,
+            env=env,
+            start_new_session=os.name != "nt",
+        )
+        timed_out = False
         try:
-            os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
-        except Exception:
-            proc.kill()
-        stdout, stderr = proc.communicate()
+            proc.communicate(input=stdin_text.encode("utf-8"), timeout=timeout)
+        except subprocess.TimeoutExpired:
+            timed_out = True
+            try:
+                os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+            except Exception:
+                proc.kill()
+            proc.wait()
+        stdout = _read_capped(out_f)
+        stderr = _read_capped(err_f)
     elapsed = round(time.monotonic() - started, 3)
-    stdout = (stdout or "")[:MAX_OUTPUT_CHARS]
-    stderr = (stderr or "")[:MAX_OUTPUT_CHARS]
     return {
         "stdout": stdout, "stderr": stderr, "exit_code": proc.returncode,
         "timed_out": timed_out, "elapsed": elapsed,

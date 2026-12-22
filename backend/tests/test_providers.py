@@ -9,7 +9,7 @@ import pytest
 
 from app import ai, db, providers
 from app.db import get_db
-from tests.test_setup import fresh  # isolated database and AI runtime fixture
+from tests.test_setup import fresh  # noqa: F401  (isolated database and AI runtime fixture)
 
 
 @pytest.mark.parametrize(("provider", "model", "endpoint"), [

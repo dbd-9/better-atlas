@@ -8,6 +8,10 @@ from fastapi.testclient import TestClient
 import pytest
 
 from app import ai, config, db, ingestion, main
+from app.routes import common as routes_common
+from app.routes import core as routes_core
+from app.routes import library as routes_library
+from app.routes import review as routes_review
 from app.seed import init_db
 from app.setup_imports import detect_marks
 
@@ -16,10 +20,11 @@ from app.setup_imports import detect_marks
 def fresh(tmp_path, monkeypatch):
     """Exercise the real startup path with a private, initially empty data directory."""
     monkeypatch.setattr(db, "DB_PATH", tmp_path / "atlas.db")
-    for module in (config, main):
-        monkeypatch.setattr(module, "DATA_DIR", tmp_path)
-        monkeypatch.setattr(module, "LIBRARY_DIR", tmp_path / "library")
-        monkeypatch.setattr(module, "MATERIALS_DIR", tmp_path / "materials")
+    paths = {"DATA_DIR": tmp_path, "LIBRARY_DIR": tmp_path / "library", "MATERIALS_DIR": tmp_path / "materials"}
+    for module in (config, routes_common, routes_core, routes_library, routes_review):
+        for name, value in paths.items():
+            if hasattr(module, name):
+                monkeypatch.setattr(module, name, value)
     monkeypatch.setattr(ingestion, "LIBRARY_DIR", tmp_path / "library")
     monkeypatch.setattr(ai, "_RUNTIME", {})
     with TestClient(main.app) as api:

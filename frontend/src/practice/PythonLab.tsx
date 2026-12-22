@@ -84,6 +84,7 @@ export default function PythonLab() {
   const [loaded, setLoaded] = useState(false)
   const [briefOpen, setBriefOpen] = useState(false)
   const [generating, setGenerating] = useState(false)
+  const [codeRunEnabled, setCodeRunEnabled] = useState(true)
   const consoleRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -91,6 +92,7 @@ export default function PythonLab() {
       .then((d) => {
         setScenarios(d.scenarios)
         setLatest(d.latest || {})
+        setCodeRunEnabled(d.code_run_enabled !== false)
         if (!d.scenarios.find((s: any) => s.id === activeId) && d.scenarios[0]) setActiveId(d.scenarios[0].id)
       })
       .catch((e) => setError(e.message))
@@ -255,6 +257,12 @@ export default function PythonLab() {
             {generating ? <Loader2 className="spin" /> : <Sparkles />} New scenario
           </button>
         </div>
+        {!codeRunEnabled && (
+          <div className="py-run-disabled" role="status">
+            <AlertCircle size={15} />
+            <span>Run and Check are switched off because Atlas is reachable from other devices on this network. Set <code>ATLAS_ALLOW_CODE_RUN=1</code> if every device on it is yours.</span>
+          </div>
+        )}
         <div className="py-brief-compact">
           <div style={{ flex: 1, minWidth: 220 }}>
             <h3>{scenario.description}</h3>
@@ -300,8 +308,8 @@ export default function PythonLab() {
                 </span>
               )}
               <button className="btn btn-ghost btn-sm" onClick={resetCode}><RotateCcw /> Reset starter</button>
-              <button className="btn btn-secondary btn-sm" onClick={run} disabled={running}>{running ? <Loader2 className="spin" /> : <Play />} Run</button>
-              <button className="btn btn-primary btn-sm" onClick={check} disabled={checking}>{checking ? <Loader2 className="spin" /> : <ShieldCheck />} Check my work</button>
+              <button className="btn btn-secondary btn-sm" onClick={run} disabled={running || !codeRunEnabled}>{running ? <Loader2 className="spin" /> : <Play />} Run</button>
+              <button className="btn btn-primary btn-sm" onClick={check} disabled={checking || !codeRunEnabled}>{checking ? <Loader2 className="spin" /> : <ShieldCheck />} Check my work</button>
             </div>
           </div>
           <div className="ide-editor">

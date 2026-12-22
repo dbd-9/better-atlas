@@ -1,12 +1,14 @@
 from __future__ import annotations
 
+import ipaddress
 import json
 import re
+import socket
 import sqlite3
 import threading
 from pathlib import Path
 from typing import Any
-from urllib.parse import parse_qs, unquote, urlparse
+from urllib.parse import parse_qs, unquote, urljoin, urlparse
 
 import httpx
 
@@ -15,12 +17,13 @@ from . import providers
 from .config import (
     OPENCODE_API_BASE_URL,
     OPENCODE_API_KEY,
+    OPENCODE_MODEL,  # noqa: F401  (re-exported; tests patch it)
     OPENCODE_BASE_URL,
     OPENCODE_GO_BASE_URL,
-    OPENCODE_MODEL,
     WEB_ENABLED,
 )
-from .db import get_content, get_setting, json_load, now_iso, set_setting
+from . import config
+from .db import get_content, get_setting, set_setting
 
 EFFORT_OPTIONS = ["default", "low", "high", "max"]
 EFFORT_LABELS = {"default": "Default", "low": "Low", "high": "High", "max": "Max"}
@@ -766,11 +769,67 @@ BROWSER_HEADERS = {
 WIKI_HEADERS = {"User-Agent": "AtlasStudyHub/1.0 (personal educational revision app; local-user@example.com)"}
 
 
-def _fetch_page_text(url: str) -> tuple[str, str]:
-    """Fetch a URL and return (title, text). Tries direct fetch, then Jina reader."""
+MAX_FETCH_REDIRECTS = 4
+
+
+def _is_public_url(url: str) -> bool:
+    """True only for http(s) URLs whose host resolves exclusively to public internet addresses.
+
+    Tutor fetches URLs typed into chat (and links from search results). Without this check a pasted
+    link could make Atlas read pages on this machine or the local network (routers, NAS admin
+    pages, cloud metadata endpoints) and pass them to the AI provider.
+    """
     try:
-        with httpx.Client(timeout=8.0, follow_redirects=True, headers=BROWSER_HEADERS) as client:
-            page = client.get(url)
+        parts = urlparse(url)
+    except ValueError:
+        return False
+    if parts.scheme not in ("http", "https") or not parts.hostname or parts.username or parts.password:
+        return False
+    host = parts.hostname.rstrip(".").lower()
+    if host == "localhost" or host.endswith((".localhost", ".local", ".internal", ".lan", ".home.arpa")):
+        return False
+    try:
+        infos = socket.getaddrinfo(host, parts.port or (443 if parts.scheme == "https" else 80), proto=socket.IPPROTO_TCP)
+    except (socket.gaierror, UnicodeError, OSError):
+        return False
+    if not infos:
+        return False
+    for info in infos:
+        try:
+            ip = ipaddress.ip_address(info[4][0].split("%", 1)[0])
+        except ValueError:
+            return False
+        if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
+            ip = ip.ipv4_mapped
+        if not ip.is_global or ip.is_multicast:
+            return False
+    return True
+
+
+def _get_public(client: httpx.Client, url: str) -> httpx.Response | None:
+    """GET a public URL, following redirects one hop at a time so each target is re-checked."""
+    for _ in range(MAX_FETCH_REDIRECTS + 1):
+        if not _is_public_url(url):
+            return None
+        resp = client.get(url)
+        if not resp.is_redirect:
+            return resp
+        location = resp.headers.get("location")
+        if not location:
+            return resp
+        url = urljoin(url, location)
+    return None
+
+
+def _fetch_page_text(url: str) -> tuple[str, str]:
+    """Fetch a public URL and return (title, text). Tries a direct fetch, then (opt-in) the Jina reader."""
+    if not _is_public_url(url):
+        return url, ""
+    try:
+        with httpx.Client(timeout=8.0, follow_redirects=False, headers=BROWSER_HEADERS) as client:
+            page = _get_public(client, url)
+        if page is None:
+            return url, ""
         ctype = page.headers.get("content-type", "")
         if page.status_code < 400 and "text/html" in ctype:
             from bs4 import BeautifulSoup
@@ -786,7 +845,10 @@ def _fetch_page_text(url: str) -> tuple[str, str]:
             return url, re.sub(r"\s+", " ", page.text)[:2400]
     except Exception:
         pass
-    # Jina reader proxy for pages that block simple clients
+    # Jina reader proxy for pages that block simple clients. Off unless ATLAS_JINA_READER=1, because
+    # it sends the URL to a third-party service.
+    if not config.JINA_READER_ENABLED:
+        return url, ""
     try:
         jina_url = "https://r.jina.ai/http://" + re.sub(r"^https?://", "", url)
         with httpx.Client(timeout=14.0, follow_redirects=True, headers={"User-Agent": "Mozilla/5.0"}) as client:

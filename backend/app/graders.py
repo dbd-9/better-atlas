@@ -4,7 +4,7 @@ import re
 from collections import defaultdict, deque
 from typing import Any
 
-from .generators import DEFAULT_SOLAR_PARAMS, band_label, band_total, fmt_num, gbp, power_pattern, public_bands
+from .generators import DEFAULT_SOLAR_PARAMS, fmt_num, gbp, power_pattern, public_bands
 
 
 # ---------------------------------------------------------------------------
@@ -161,10 +161,8 @@ def grade_flowchart(scenario: dict[str, Any], nodes: list[dict], edges: list[dic
         for e in edges
     ]
     m = _graph_metrics(nodes, edges)
-    ids = m["ids"]
     adj = m["adj"]
     valid_edges = m["valid_edges"]
-    node_by_id = {n["id"]: n for n in nodes}
     by_type: dict[str, list[dict]] = defaultdict(list)
     for n in nodes:
         by_type[n["type"]].append(n)
@@ -184,7 +182,6 @@ def grade_flowchart(scenario: dict[str, Any], nodes: list[dict], edges: list[dic
             decision_problems.append(f"Decision '{d['label'] or d['id']}' must have exactly one Yes exit and one No exit.")
     unreachable = [n for n in nodes if n["id"] not in m["from_start"]]
     dead_ends = [n for n in nodes if n["id"] not in m["can_reach_end"]]
-    disconnected = [n for n in nodes if n["type"] not in ("start", "end") and n["id"] not in m["from_start"]]
     structure_ok = (
         len(m["starts"]) >= 1 and len(m["ends"]) >= 1 and not unlabelled and not isolated
         and not decision_problems and not unreachable and not dead_ends

@@ -391,6 +391,8 @@ button.input-sm { height: 32px; }
 /* Labs shared */
 .lab-shell { display: flex; flex-direction: column; gap: 14px; }
 .lab-top { padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; }
+.py-run-disabled { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--orange-soft); color: var(--text); font-size: 13px; line-height: 1.45; }
+.py-run-disabled svg { flex: none; margin-top: 2px; color: var(--orange); }
 .lab-scenario-switch { display: flex; gap: 8px; flex-wrap: wrap; }
 .scenario-chip { display: inline-flex; align-items: center; gap: 9px; padding: 8px 11px; border-radius: 13px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); text-align: left; font-weight: 600; transition: all 0.18s var(--ease); }
 .scenario-chip:hover { border-color: var(--border-strong); background: var(--surface); }

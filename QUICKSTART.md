@@ -66,7 +66,7 @@ Open **http://127.0.0.1:8001**. Preview mode uses `.atlas-preview/data` and `.at
 docker compose up -d --build
 ```
 
-Open **http://127.0.0.1:8000**. The container mounts `./data` at `/app/data`; copy `.env.example` to `.env` if you want file-based secrets. For LAN access set `ATLAS_HOST=0.0.0.0` — only do this on a trusted network or behind Tailscale / an authenticated reverse proxy (there is no login).
+Open **http://127.0.0.1:8000**. The container mounts `./data` at `/app/data`; copy `.env.example` to `.env` if you want file-based secrets. Compose publishes the port on `127.0.0.1` only. For LAN access change the mapping in `docker-compose.yml` to `"8000:8000"` (or run without Docker using `ATLAS_HOST=0.0.0.0`) — only do this on a trusted network or behind Tailscale / an authenticated reverse proxy (there is no login). On a LAN the Python lab's Run/Check stay off unless you set `ATLAS_ALLOW_CODE_RUN=1`; host names other than IP addresses need `ATLAS_ALLOWED_HOSTS`.
 
 ## 5. Connect an AI provider (optional)
 

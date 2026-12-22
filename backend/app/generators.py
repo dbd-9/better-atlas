@@ -10,11 +10,8 @@ from __future__ import annotations
 import json
 import random
 import sqlite3
-import time
-import uuid
 from typing import Any
 
-from .db import now_iso
 
 COMPANIES = ["SunHarvest", "BrightRoof Solar", "HelioQuote", "NorthStar Energy", "Solaris Home", "VoltRoof", "Aurora Panels"]
 PRODUCTS = ["solar panel systems", "rooftop solar arrays", "home solar kits", "solar roof packages"]
@@ -91,7 +88,6 @@ def _find_no_match_dims(bands: list[dict[str, Any]], lmin: int, lmax: int, wmin:
                 return True
         return False
 
-    steps = [i / 4 for i in range(0, 17)]
     best: dict[str, Any] | None = None
     for li in range(lmin * 2, lmax * 2 + 1):
         l = li / 2
@@ -222,7 +218,7 @@ def _testplan_brief(params: dict[str, Any]) -> str:
 def _flow_exam(params: dict[str, Any], testplan: bool = False) -> dict[str, Any]:
     l, w = params["length"], params["width"]
     facts = [
-        f"**Customers:** ask for customer name and address (presence checks recommended).",
+        "**Customers:** ask for customer name and address (presence checks recommended).",
         f"**Roof length:** {fmt_num(l['min'])}–{fmt_num(l['max'])} m inclusive — reject non-numeric or out-of-range values and loop back to ask again.",
         f"**Roof width:** {fmt_num(w['min'])}–{fmt_num(w['max'])} m inclusive — same validation loop.",
         "**Area:** roof length × roof width.",
@@ -394,7 +390,7 @@ def make_python_scenario(params: dict[str, Any], scenario_id: str) -> dict[str, 
         }],
         "static_checks": [
             {"id": "elif", "label": "Uses elif to pick one band", "pattern": "\\belif\\b", "hint": "Chain your bands with if / elif / else so only one can run."},
-            {"id": "constants", "label": f"Uses the scenario prices ({pp}, {ip}, {params['bands'][2]['install']})", "pattern": str(params["bands"][2]["install"]), "hint": f"Use the scenario prices from the brief."},
+            {"id": "constants", "label": f"Uses the scenario prices ({pp}, {ip}, {params['bands'][2]['install']})", "pattern": str(params["bands"][2]["install"]), "hint": "Use the scenario prices from the brief."},
             {"id": "no_double_if", "label": "No second top-level if chain for bands", "pattern": "", "custom": "single_chain", "hint": "Use one if/elif chain; separate `if area...` blocks can print two quotes."},
         ],
         "exam": exam,
