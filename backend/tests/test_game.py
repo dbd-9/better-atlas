@@ -1,13 +1,14 @@
 from __future__ import annotations
 
+import math
 import sqlite3
 from datetime import date, datetime, timedelta
 
 import pytest
 
-from app import game
-from app.db import SCHEMA, set_setting
-from app.routes import arcade
+from app import game, games
+from app.db import SCHEMA, get_db, get_setting, now_iso, set_setting
+from app.routes import gambling
 
 # Monday. Its quests are 5 traps / a lab / beat a score on odd ordinals, else flashcards / lab / run.
 DAY = date(2026, 11, 2)
@@ -198,7 +199,7 @@ def test_empty_or_abandoned_blocks_pay_nothing(conn):
     assert r["coins"] == 0 and not r["game"]["session"]["last"]["done"]
 
 
-def test_a_running_block_reports_progress_and_shuts_the_arcade(conn):
+def test_a_running_block_reports_progress_and_shuts_the_games(conn):
     block(conn, at(DAY, 9), "deep", 50)
     s = game.game_state(conn, at(DAY, 9, 10))
     assert s["session"]["block"]["xp"] == 10 and s["wallet"]["closed"] == "focus"
@@ -243,16 +244,70 @@ def test_lucky_drops_are_random_looking_but_replay_the_same():
 
 
 def test_house_edge_shrinks_with_luck_but_never_favours_the_player():
-    assert arcade.fair_share(0) == 0.75 and 0.97 < arcade.fair_share(100) < 1
-    assert 0.99 < sum(c * p for _, c, p in arcade.REELS) <= 1
+    assert games.fair_share(0) == 0.75 and 0.97 < games.fair_share(100) < 1
+    assert 0.99 < sum(c * p for _, c, p in games.REELS) <= 1
     for luck in (0, 50, 100):
-        share = arcade.fair_share(luck)
-        for stake in range(arcade.MIN_STAKE, 400):
-            for step in range(1, arcade.CLIMB_STEPS + 1):
-                assert arcade.climb_payout(stake, step, share) * arcade.CLIMB_CHANCE**step / stake < 1.02
+        share = games.fair_share(luck)
+        # The exact average return of every game with fixed odds, including rounding to whole coins.
+        for stake in range(gambling.MIN_STAKE, 400):
+            returns = [games.climb_payout(stake, step, share) * games.CLIMB_CHANCE**step for step in range(1, games.CLIMB_STEPS + 1)]
+            returns += [sum(games.roulette_payout(stake, bet, n, share) for n in range(37)) / 37 for bet in ("red", "odd", "first", "17")]
+            returns.append(sum(math.comb(10, i) * games.plinko_payout(stake, i, share) for i in range(11)) / 1024)
+            returns += [games.mines_payout(stake, m, k, share) * math.comb(25 - m, k) / math.comb(25, k) for m in games.MINES for k in (1, 5, 10)]
+            assert max(returns) / stake < 1.02
     for _ in range(2000):
-        faces, pays = arcade.draw_reels(1)
+        faces, pays = games.draw_reels(1)
         assert pays == {3: 0, 2: 1, 1: pays}[len(set(faces))] and (len(set(faces)) > 1 or pays > 1)
+
+
+def test_crash_pays_the_same_on_average_wherever_you_cash_out():
+    points = [games.crash_point(0.9) for _ in range(60_000)]
+    assert min(points) == 1 and max(points) <= games.CRASH_MAX
+    for target in (1.5, 3):
+        assert abs(sum(p > target for p in points) / len(points) * target - 0.9) < 0.04
+    assert games.crash_multiplier(0) == 1 and 1.9 < games.crash_multiplier(5.7) < 2.1
+
+
+@pytest.mark.parametrize("player,dealer,result,back", [
+    (["AS", "KH"], ["9S", "KD"], "blackjack", 235),
+    (["AS", "KH"], ["AD", "QD"], "push", 100),
+    (["7S", "7H", "7D"], ["AD", "QD"], "lose", 0),
+    (["AS", "9H", "5D"], ["10D", "5D"], "push", 100),
+    (["10S", "9H"], ["10D", "6D", "8C"], "win", 190),
+    (["10S", "9H", "5D"], ["10D", "6D", "8C"], "bust", 0),
+])
+def test_blackjack_hands(player, dealer, result, back):
+    assert games.blackjack_payout(100, {"player": player, "dealer": dealer}, 0.9) == (result, back)
+
+
+def _best_play(hand):
+    """Basic strategy without splitting: roughly the best anyone can do."""
+    up, stake = games.hand_total(hand["dealer"][:1]), 1000
+    if 21 in (games.hand_total(hand["player"]), games.hand_total(hand["dealer"])):
+        return stake
+    if games.hand_total(hand["player"]) in ((10, 11) if up < 10 else (11,)):
+        hand["player"].append(hand["deck"].pop())
+        games.dealer_plays(hand)
+        return stake * 2
+    while True:
+        total = games.hand_total(hand["player"])
+        soft = total != sum(1 if c[0] == "A" else 10 if c[:-1] in "JQK" else int(c[:-1]) for c in hand["player"])
+        if total >= (18 + (up >= 9) if soft else 12 if 4 <= up <= 6 else 13 if up < 4 else 17):
+            break
+        hand["player"].append(hand["deck"].pop())
+    if total <= 21:
+        games.dealer_plays(hand)
+    return stake
+
+
+def test_blackjack_stays_short_of_even_for_a_perfect_player():
+    staked = back = 0
+    for _ in range(60_000):
+        hand = games.deal()
+        stake = _best_play(hand)
+        staked += stake
+        back += games.blackjack_payout(stake, hand, games.fair_share(100))[1]
+    assert 0.95 < back / staked < 1.0
 
 
 def test_study_heats_the_machines_and_playing_cools_them(conn):
@@ -261,7 +316,7 @@ def test_study_heats_the_machines_and_playing_cools_them(conn):
     assert hot > game.START_LUCK
     conn.execute("INSERT INTO coin_log(kind, amount, detail, created_at) VALUES('spin',-10,'',?)", (at(DAY, 13).isoformat(),))
     w = game.game_state(conn, DAY)["wallet"]
-    assert w["luck"] == hot - game.LUCK_PER_PLAY and w["arcade_net"] == -10
+    assert w["luck"] == hot - game.LUCK_PER_PLAY and w["gambling_net"] == -10
 
 
 def test_bedtime():
@@ -269,24 +324,91 @@ def test_bedtime():
     assert night(23, 30) and night(2) and not night(6) and not night(22, 59) and not night(2, bed="")
 
 
-def test_arcade_gambles_only_what_you_have(client):
-    client.patch("/api/arcade/prefs", json={"bedtime": ""})
+def test_gambling_uses_only_what_you_have(client):
+    client.patch("/api/gambling/prefs", json={"bedtime": ""})
     w = client.get("/api/game").json()["wallet"]
-    assert client.post("/api/arcade/spin", json={"stake": w["coins"] + 1}).status_code == 409
+    assert client.post("/api/gambling/spin", json={"stake": w["coins"] + 1}).status_code == 409
     for bad in (0, -50, 5, True, "50", 12.5):
-        assert client.post("/api/arcade/spin", json={"stake": bad}).status_code == 400
-    r = client.post("/api/arcade/spin", json={"stake": 10}).json()
+        assert client.post("/api/gambling/spin", json={"stake": bad}).status_code == 400
+    r = client.post("/api/gambling/spin", json={"stake": 10}).json()
     assert r["game"]["wallet"]["coins"] == w["coins"] - 10 + r["won"] and r["game"]["wallet"]["plays"] == w["plays"] - 1
-    assert client.post("/api/arcade/climb/cash").status_code == 409
-    assert client.post("/api/arcade/climb/start", json={"stake": 10}).json()["game"]["wallet"]["climb"]["step"] == 0
-    step = client.post("/api/arcade/climb/step").json()
+    assert client.post("/api/gambling/climb/cash").status_code == 409
+    assert client.post("/api/gambling/climb/start", json={"stake": 10}).json()["game"]["wallet"]["climb"]["step"] == 0
+    step = client.post("/api/gambling/climb/step").json()
     assert bool(step["game"]["wallet"]["climb"]) == step["safe"]
-    assert client.post("/api/arcade/bet", json={"type": "check", "stake": 251}).status_code == 400
-    # A focus block closes the arcade until it ends.
+    assert client.post("/api/gambling/bet", json={"type": "check", "stake": 251}).status_code == 400
+    # A focus block closes the games until it ends.
     assert client.post("/api/session/start", json={"mode": "burst", "minutes": 15}).status_code == 200
     assert client.post("/api/session/start", json={"mode": "burst", "minutes": 15}).status_code == 409
-    assert client.post("/api/arcade/spin", json={"stake": 10}).status_code == 409
+    assert client.post("/api/gambling/spin", json={"stake": 10}).status_code == 409
     assert client.post("/api/session/stop").json()["game"]["session"]["block"] is None
+
+
+@pytest.fixture()
+def rich(client):
+    """Coins and plays to gamble with, cleared away afterwards."""
+    client.patch("/api/gambling/prefs", json={"bedtime": ""})
+    with get_db() as c:
+        c.execute("INSERT INTO coin_log(kind, amount, detail, created_at) VALUES('test',5000,'',?)", (now_iso(),))
+    yield client
+    with get_db() as c:
+        c.execute("DELETE FROM coin_log")
+        for name in ("mines", "blackjack", "crash"):
+            set_setting(c, f"gambling_{name}", None)
+
+
+def test_rounds_keep_their_secrets_and_balance_the_books(rich):
+    coins = rich.get("/api/game").json()["wallet"]["coins"]
+    start = lambda name, **body: rich.post(f"/api/gambling/{name}", json={"stake": 100, **body})  # noqa: E731
+
+    r = start("roulette", bet="red").json()
+    coins += r["won"] - 100
+    assert r["game"]["wallet"]["coins"] == coins and (r["won"] > 0) == (r["number"] in games.ROULETTE["red"])
+    r = start("plinko").json()
+    coins += r["won"] - 100
+    assert r["game"]["wallet"]["coins"] == coins and len(r["path"]) == 10
+
+    r = start("mines/start", mines=3).json()
+    assert r["round"]["bombs"] == [] and "bombs" not in str(rich.get("/api/game").json())
+    assert start("mines/start", mines=3).status_code == 409 and rich.post("/api/gambling/mines/cash").status_code == 409
+    with get_db() as c:
+        bombs = get_setting(c, "gambling_mines", None)["bombs"]
+    safe = next(t for t in range(25) if t not in bombs)
+    r = rich.post("/api/gambling/mines/pick", json={"tile": safe}).json()["round"]
+    assert r["picked"] == [safe] and r["next"] > r["pays"] and rich.get("/api/gambling").json()["rounds"]["mines"] == r
+    done = rich.post("/api/gambling/mines/cash").json()
+    coins += done["round"]["won"] - 100
+    assert done["round"]["won"] == r["pays"] and sorted(done["round"]["bombs"]) == sorted(bombs) and done["game"]["wallet"]["coins"] == coins
+
+    r = start("blackjack/deal").json()
+    if not r["round"]["result"]:
+        assert len(r["round"]["dealer"]) == 1 and "deck" not in r["round"]
+        r = rich.post("/api/gambling/blackjack/double").json()
+    coins += r["round"]["won"] - r["round"]["stake"]
+    assert len(r["round"]["dealer"]) >= 2 and r["game"]["wallet"]["coins"] == coins
+    assert rich.post("/api/gambling/blackjack/hit").status_code == 409
+
+
+def test_crash_is_settled_by_the_clock(rich, monkeypatch):
+    clock = [1000.0]
+    monkeypatch.setattr(gambling.time, "time", lambda: clock[0])
+    monkeypatch.setattr(games, "crash_point", lambda share: 2.0)
+    coins = rich.get("/api/game").json()["wallet"]["coins"]
+    r = rich.post("/api/gambling/crash/start", json={"stake": 100}).json()["round"]
+    assert "point" not in r and (r["elapsed"], r["crashed"]) == (0, None)
+    clock[0] += 4
+    r = rich.post("/api/gambling/crash/cash").json()
+    assert r["at"] == 1.61 and r["won"] == 161 and r["game"]["wallet"]["coins"] == coins + 61
+    rich.post("/api/gambling/crash/start", json={"stake": 100})
+    clock[0] += 60
+    assert rich.get("/api/gambling/crash").json()["round"]["crashed"] == 2
+    assert rich.post("/api/gambling/crash/cash").status_code == 409
+
+
+def test_bad_bets_are_refused(rich):
+    for path, body in (("roulette", {"bet": "purple"}), ("roulette", {"bet": ["red"]}), ("mines/start", {"mines": 4}), ("mines/start", {"mines": 3.0}),
+                       ("mines/pick", {"tile": 25}), ("mines/pick", {"tile": True})):
+        assert rich.post(f"/api/gambling/{path}", json={"stake": 10, **body}).status_code == 400
 
 
 def test_actions_return_their_reward(client):

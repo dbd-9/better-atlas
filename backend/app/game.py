@@ -49,7 +49,9 @@ HARD_DROP_CHANCE = 0.24
 DROP_PITY = 12
 DROPS = (("legendary", 0.02, 120), ("epic", 0.11, 40), ("rare", 0.27, 15), ("common", 0.60, 5))
 
-# Plays gate the reels and the Climb, so gambling runs out and only study refills it.
+# coin_log kinds that start a chance game. "<kind>_win" and "<kind>_double" belong to the same round.
+CHANCE_GAMES = ("spin", "climb", "roulette", "blackjack", "plinko", "mines", "crash")
+# Plays gate those games, so gambling runs out and only study refills it.
 START_PLAYS = 5
 MAX_PLAYS = 10
 XP_PER_PLAY = 10
@@ -151,7 +153,7 @@ class _Replay:
         self.coins, self.plays, self.play_xp = START_COINS, START_PLAYS, 0
         self.luck = START_LUCK
         self.seen_cards: set[str] = set()
-        self.since_drop = self.arcade_net = 0
+        self.since_drop = self.gambling_net = 0
         self.boost_until: datetime | None = None
         self.owned: set[str] = set()
         self.bet: dict[str, Any] | None = None
@@ -343,9 +345,9 @@ class _Replay:
     def spend(self, kind: str, amount: int, detail: str) -> None:
         """Apply one coin_log row: a purchase, a stake or a payout."""
         self.coins = max(0, self.coins + amount)
-        if kind.startswith(("spin", "climb")):
-            self.arcade_net += amount
-        if kind in ("climb", "spin"):
+        if kind.split("_")[0] in CHANCE_GAMES:
+            self.gambling_net += amount
+        if kind in CHANCE_GAMES:
             self.plays = max(0, self.plays - 1)
             self.luck = max(0, self.luck - LUCK_PER_PLAY)
         elif kind == "bet":
@@ -596,7 +598,7 @@ def _state(conn: sqlite3.Connection, game: _Replay) -> dict[str, Any]:
             "boost_until": game.boost_until.isoformat() if game.boosted() and game.boost_until else None,
             "owned": sorted(game.owned), "equipped": get_setting(conn, "arcade_equipped", {}) or {},
             "bet": bet, "bets_used": sorted(game.bets_used),
-            "climb": get_setting(conn, "arcade_climb", None), "arcade_net": game.arcade_net,
+            "climb": get_setting(conn, "arcade_climb", None), "gambling_net": game.gambling_net,
             "closed": "focus" if game.block else "night" if night_closed(bedtime, now) else None,
             "bedtime": bedtime,
         },

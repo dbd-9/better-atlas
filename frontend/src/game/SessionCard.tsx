@@ -74,7 +74,7 @@ export default function SessionCard({ game }: { game: GameState }) {
           <p>{left ? `Stand up, get water, or spend your coins. Your next block pays ×${r.multiplier}, but only if you take the whole break.` : `Start now and your next block pays ×${r.multiplier}. Leave it and the chain resets.`}</p>
         </div>
         <div className="session-actions">
-          {left > 0 && <Link className="btn btn-secondary" to="/arcade"><Dices /> Play the arcade</Link>}
+          {left > 0 && <Link className="btn btn-secondary" to="/gambling"><Dices /> Go gambling</Link>}
           <button className={cls('btn', left ? 'btn-ghost btn-sm' : 'btn-primary pulse')} disabled={busy} onClick={() => start('deep', r.block_minutes)}>
             <Play /> {left ? 'Skip break, lose the bonus' : `Start ${r.block_minutes} minutes`}
           </button>

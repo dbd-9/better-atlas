@@ -20,7 +20,7 @@ export interface Wallet {
   bets_used: BetType[]
   climb: { stake: number; step: number; share: number } | null
   luck: number
-  arcade_net: number
+  gambling_net: number
   closed: 'focus' | 'night' | null
   bedtime: string
 }
@@ -68,7 +68,7 @@ declare global {
   }
 }
 
-// One shared copy, so the top bar, Overview and arcade can never disagree.
+// One shared copy, so the top bar, Overview and Gambling can never disagree.
 let state: GameState | null = null
 let clockOffset = 0
 const listeners = new Set<() => void>()

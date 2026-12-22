@@ -40,7 +40,7 @@ export function CoinChip({ game }: { game: GameState }) {
   useTick(!!boost_until)
   const boost = boost_until ? secondsTo(boost_until) : 0
   return (
-    <Link to="/arcade" className={cls('coin-chip', boost > 0 && 'boosted')} aria-label={`${coins} coins. Open the arcade`} title="Open the arcade">
+    <Link to="/gambling" className={cls('coin-chip', boost > 0 && 'boosted')} aria-label={`${coins} coins. Open gambling`} title="Open gambling">
       <Coins /> <span key={coins} className="coin-bump"><Rolling value={coins} /></span>
       {boost > 0 && <small>2× {clock(boost)}</small>}
     </Link>
@@ -113,7 +113,7 @@ export function SessionChip({ game }: { game: GameState }) {
   }
   if (rest) {
     return (
-      <button className={cls('session-chip rest', breakOver && 'ready')} onClick={() => navigate(breakOver ? '/' : '/arcade')} aria-label={breakOver ? 'Break over, start the next block' : `Break, ${clock(restLeft)} left`}>
+      <button className={cls('session-chip rest', breakOver && 'ready')} onClick={() => navigate(breakOver ? '/' : '/gambling')} aria-label={breakOver ? 'Break over, start the next block' : `Break, ${clock(restLeft)} left`}>
         {breakOver ? <Play /> : <Coffee />} {breakOver ? `×${rest.multiplier}` : clock(restLeft)}
       </button>
     )

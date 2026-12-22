@@ -231,14 +231,15 @@ Everything is worked out by replaying the local study log (`backend/app/game.py`
 
 A block pays only if at least 10 XP of work was saved during it, and up to 300 minutes a day. The timer keeps running if you close the tab.
 
-### Coins and the Arcade
+### Coins and Gambling
 
 XP measures study and can’t be bought or gambled. **Coins** come from study, quests, blocks and random lucky drops (about one action in seven; twice as likely on new cards, first-time traps and lab checks).
 
-- **Reels and the Climb** need a play, earned every 10 XP, and take any stake up to all in. **Luck** rises with study and falls with each play. It moves the average return from 75% to 98%, so the games never pay better than studying. The odds shown are the real ones.
+- **Seven games:** Reels, Crash, Blackjack, Roulette, Mines, Plinko and the Climb. Each round needs a play, earned every 10 XP, and takes any stake up to all in.
+- **Luck** rises with study and falls with each play. It moves the average return from about 75% to 98%, so no game pays better than studying. The odds and payouts shown are the real ones, and nothing is nudged towards a near miss. Rules live in `backend/app/games.py`.
 - **Back yourself** bets up to 250 coins on your next traps, check or block, at odds in your favour. Each bet is available once a day.
 - **Shop:** double coins, streak freezes, effect and sound packs, and real-life treats you price yourself.
-- The games shut during focus blocks and from 23:00 to 06:00. Change or switch off the closing time, sound and effects at the bottom of the Arcade page. Effects also follow the device’s reduced-motion setting.
+- The games shut during focus blocks and from 23:00 to 06:00. Change or switch off the closing time, sound and effects at the bottom of the Gambling page. Effects also follow the device’s reduced-motion setting.
 
 There is no real money anywhere in Atlas.
 
@@ -541,6 +542,7 @@ atlas/
           SKILL.md        Atlas Revision Guide active teaching skill loaded by Tutor
       progress.py         persistent progress summaries, flashcard stats & auto-ticking plan tasks
       planner.py          grades (totals or breakdowns), countdowns, daily plan
+      games.py            rules and odds of the chance games
       game.py             XP, coins, streaks, quests, focus blocks and badges replayed from the logs
       config.py           .env loading, paths, preview overrides, limits
     tests/                pytest suite (setup, providers, AI settings, AI/skill, library, past papers,
@@ -557,7 +559,7 @@ atlas/
                           TrapsLab, FlashcardsLab
       styles.css          design tokens + shell + dashboard + sidebar collapse + mode pill
       pages.css           page/lab/review/PDF/exam-question/settings styles + responsive rules
-    e2e/                  Playwright specs (setup, unit-tabs, library, exam-bank, checklists, restore, undo, flowchart-scroll, game, focus, arcade)
+    e2e/                  Playwright specs (setup, unit-tabs, library, exam-bank, checklists, restore, undo, flowchart-scroll, game, focus, gambling)
     playwright.config.ts  chromium desktop, webkit phone (dark), firefox compact (reduced motion)
   seed_assets/            bundled files used by the legacy/demo fixture (not copied on fresh installs)
   scripts/start.py        cross-platform launcher (+ --preview isolation)
@@ -616,4 +618,4 @@ npm run build
 - **MPP** is a best-effort readable string extract; **Project XML** gets full task/resource parsing. `.pub` and legacy `.doc/.ppt` are inventoried/downloadable but not parsed.
 - **Browser uploads** are sent one file at a time within a pack; for very large collections use the `materials/` inbox folder.
 - **Single profile:** one learner profile per data directory; there is no multi-user authentication. Exam sessions are pre-filled with one centre's January 2027 timetable; change them in Settings if yours differs.
-- **Sound effects only:** no spoken audio or recorded lessons, and effects can be switched off on the Arcade page. **Units 3 & 4 only** — other coursework units are parked in Inbox.
+- **Sound effects only:** no spoken audio or recorded lessons, and effects can be switched off on the Gambling page. **Units 3 & 4 only** — other coursework units are parked in Inbox.

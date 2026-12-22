@@ -24,7 +24,7 @@ import './unit-tabs.css'
 const UNIT_NAV_PATHS = new Set(['/', '/learn', '/practice', '/review', '/grades'])
 
 const SHARED_NAV = [
-  { to: '/arcade', label: 'Arcade', icon: Dices },
+  { to: '/gambling', label: 'Gambling', icon: Dices },
   { to: '/holdmyhand', label: 'HoldMyHand', icon: HandHeart },
   { to: '/library', label: 'Library', icon: Library, badgeKey: 'pending' },
   { to: '/tutor', label: 'Tutor', icon: Sparkles },
@@ -32,7 +32,7 @@ const SHARED_NAV = [
 
 const PAGE_TITLES: Record<string, string> = {
   '/': 'Overview', '/library': 'Library', '/learn': 'Learn', '/practice': 'Practice',
-  '/review': 'Post-exam review', '/tutor': 'Tutor', '/holdmyhand': 'HoldMyHand', '/grades': 'Grades', '/settings': 'Settings', '/arcade': 'Arcade',
+  '/review': 'Post-exam review', '/tutor': 'Tutor', '/holdmyhand': 'HoldMyHand', '/grades': 'Grades', '/settings': 'Settings', '/gambling': 'Gambling',
 }
 
 interface CmdItem { label: string; sub?: string; to: string; unit?: ActiveUnit; icon: React.ComponentType<{ className?: string }>; keywords?: string }
@@ -42,7 +42,7 @@ const CMDS: CmdItem[] = [
   { label: 'Switch to Unit 4 workspace', sub: 'Software Design & Development (31771H)', to: '/', unit: 'unit4', icon: Code2, keywords: 'unit 4 u4 tab switch software design' },
   { label: 'Overview', sub: 'Active unit plan, score and countdown', to: '/', icon: LayoutDashboard, keywords: 'home today dashboard' },
   { label: 'HoldMyHand', sub: 'Guided walkthrough of the Unit 4 & Unit 3 exams', to: '/holdmyhand', icon: HandHeart, keywords: 'tutorial walkthrough guide exam pid code hold my hand' },
-  { label: 'Arcade', sub: 'Reels, the Climb, bets and the coin shop', to: '/arcade', icon: Dices, keywords: 'coins gamble slots shop bet sound treats' },
+  { label: 'Gambling', sub: 'Seven games, bets on yourself and the coin shop', to: '/gambling', icon: Dices, keywords: 'arcade casino roulette blackjack plinko mines crash reels climb coins gamble slots shop bet sound treats' },
   { label: 'Library', sub: 'Files, ZIPs and universal textbooks', to: '/library', icon: Library, keywords: 'upload files sources' },
   { label: 'Learn · Unit 4', sub: 'Unit 4 modules and examiner insights', to: '/learn?unit=unit4', unit: 'unit4', icon: GraduationCap, keywords: 'lessons revision unit 4' },
   { label: 'Learn · Unit 3', sub: 'Unit 3 modules and examiner insights', to: '/learn?unit=unit3', unit: 'unit3', icon: GraduationCap, keywords: 'lessons revision unit 3' },

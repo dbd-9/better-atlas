@@ -75,6 +75,8 @@ export const sound = {
   done: () => run([5, 4, 5, 7], 0.16, 0.4),
   back: () => run([2, 2, 5], 0.18, 0.25),
   tick: () => tone(1400, 0, 0.025, 0.05),
+  /** Crash: the pitch climbs with the multiplier. */
+  rise: (multiplier: number) => tone(260 * Math.min(6, multiplier ** 0.6), 0, 0.09, 0.09),
   stop: () => tone(330, 0, 0.07, 0.18, 220),
   step: (n: number) => { tone(note(n), 0, 0.12); tone(note(n) / 2, 0, 0.16, 0.12) },
   win: (pays: number) => run(Array.from({ length: Math.min(14, 4 + pays) }, (_, i) => i), 0.065, 0.2),

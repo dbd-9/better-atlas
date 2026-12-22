@@ -1,42 +1,51 @@
 import { useEffect, useRef, useState, type ComponentType } from 'react'
-import { Link } from 'react-router-dom'
-import { motion } from 'motion/react'
+import { Link, useSearchParams } from 'react-router-dom'
 import {
-  ArrowRight, BookOpen, Check, Coins, Flame, Footprints, Gem, Gift, Moon, Mountain, Plus, Settings2, ShoppingBag, Snowflake, Sparkles,
-  Swords, Trash2, Volume2, VolumeX, Zap,
+  ArrowRight, Bomb, Check, Cherry, CircleDot, Coins, Flame, Gift, Moon, Mountain, Plus, Rocket, Settings2, ShoppingBag, Snowflake, Spade, Sparkles,
+  Swords, Trash2, Triangle, Volume2, VolumeX, Zap,
 } from 'lucide-react'
 import { get, patch, post, put } from '../api'
 import { useToast } from '../components/toast'
 import { ErrorState, PageHeader, Spinner } from '../components/ui'
 import { Rolling } from '../game/Chips'
-import { burst, flyCoins, shake } from '../game/fx'
+import { burst } from '../game/fx'
+import Blackjack from '../game/games/Blackjack'
+import Climb from '../game/games/Climb'
+import Crash from '../game/games/Crash'
+import Mines from '../game/games/Mines'
+import Plinko from '../game/games/Plinko'
+import Reels from '../game/games/Reels'
+import Roulette from '../game/games/Roulette'
+import type { GameProps, GameRules } from '../game/games/shared'
 import { clock, nextQuest, secondsTo, setGame, useGame, useTick, type BetType, type GameState } from '../game/game'
-import { setPrefs, showEffects, usePrefs } from '../game/prefs'
+import { setPrefs, usePrefs } from '../game/prefs'
 import { sound } from '../game/sound'
 import { cls } from '../utils'
-import '../game/arcade.css'
+import '../game/gambling.css'
 
-type Face = 'summit' | 'gem' | 'flame' | 'book' | 'boot'
 interface Treat { id?: string; name: string; price: number }
-interface Rules {
+interface Rules extends GameRules {
   min_stake: number; max_bet: number; shop: Record<string, number>; treats: Treat[]
-  climb: { chance: number; steps: number }
-  reels: { symbol: Face | 'pair'; chance: number; pays: number }[]
   bets: { type: BetType; title: string; pays: number; route: string }[]
 }
 
-const FACES: Record<Face, ComponentType> = { summit: Mountain, gem: Gem, flame: Flame, book: BookOpen, boot: Footprints }
-const FACE_KEYS = Object.keys(FACES) as Face[]
-const wait = (ms: number) => new Promise(r => window.setTimeout(r, ms))
-/** Matches fair_share() on the server. */
-const shareFor = (luck: number) => 0.75 + 0.23 * luck / 100
+const GAMES: { id: string; name: string; icon: ComponentType; Play: ComponentType<GameProps> }[] = [
+  { id: 'reels', name: 'Reels', icon: Cherry, Play: Reels },
+  { id: 'crash', name: 'Crash', icon: Rocket, Play: Crash },
+  { id: 'blackjack', name: 'Blackjack', icon: Spade, Play: Blackjack },
+  { id: 'roulette', name: 'Roulette', icon: CircleDot, Play: Roulette },
+  { id: 'mines', name: 'Mines', icon: Bomb, Play: Mines },
+  { id: 'plinko', name: 'Plinko', icon: Triangle, Play: Plinko },
+  { id: 'climb', name: 'The Climb', icon: Mountain, Play: Climb },
+]
 
-export default function Arcade() {
+export default function Gambling() {
   const game = useGame()
+  const [params, setParams] = useSearchParams()
   const [rules, setRules] = useState<Rules | null>(null)
   const [error, setError] = useState('')
   const [stake, setStake] = useState(10)
-  const load = () => { setError(''); get('/arcade').then(d => { setRules(d); setGame(d.game) }).catch(e => setError(e.message)) }
+  const load = () => { setError(''); get('/gambling').then(d => { setRules(d); setGame(d.game) }).catch(e => setError(e.message)) }
   useEffect(load, [])
   useTick(!!game?.session.block)
 
@@ -44,14 +53,17 @@ export default function Arcade() {
   if (!rules || !game) return <div className="page"><div className="card empty-state"><Spinner size={22} /></div></div>
   const w = game.wallet, quest = nextQuest(game)
   const block = game.session.block
+  const current = GAMES.find(g => g.id === params.get('game')) || GAMES[0]
+  const open = new Set([...Object.entries(rules.rounds).filter(([, r]) => r).map(([k]) => k), w.climb && 'climb'])
+  const setRound: GameProps['setRound'] = (name, round) => setRules(r => r && { ...r, rounds: { ...r.rounds, [name]: round } })
   const chosen = Math.min(stake, Math.max(w.coins, rules.min_stake))
 
   return (
-    <div className="page arcade">
-      <PageHeader title="Arcade" sub="Coins come from studying. So do plays, and so does luck." />
+    <div className="page gambling">
+      <PageHeader title="Gambling" sub="Coins come from studying. So do plays, and so does luck." />
 
       {w.closed && (
-        <div className="card arcade-closed">
+        <div className="card gambling-closed">
           {w.closed === 'focus' ? <Zap /> : <Moon />}
           <div>
             <strong>{w.closed === 'focus' ? `Opens in ${clock(block ? secondsTo(block.ends_at) : 0)}` : 'Closed until 6am'}</strong>
@@ -61,7 +73,7 @@ export default function Arcade() {
         </div>
       )}
 
-      <section className="card arcade-bank" aria-label="Your balance">
+      <section className="card gambling-bank" aria-label="Your balance">
         <div className="bank-coins"><Coins /><strong><Rolling value={w.coins} /></strong><small>coins</small></div>
         <div className="bank-meter">
           <span>Plays <b>{w.plays}/{w.max_plays}</b></span>
@@ -76,13 +88,17 @@ export default function Arcade() {
         {quest && <Link className="btn btn-secondary" to={quest.route}>{quest.title} <ArrowRight /></Link>}
       </section>
 
+      <nav className="game-picker" aria-label="Games">
+        {GAMES.map(({ id, name, icon: Icon }) => (
+          <button key={id} className={cls(id === current.id && 'active')} aria-pressed={id === current.id} onClick={() => { setParams({ game: id }, { replace: true }); sound.tick() }}>
+            <Icon /> {name}{open.has(id) && <i title="Round in progress" />}
+          </button>
+        ))}
+      </nav>
       <StakePicker value={chosen} onChange={setStake} coins={w.coins} min={rules.min_stake} />
-      <div className="arcade-games">
-        <Reels rules={rules} game={game} stake={chosen} />
-        <Climb rules={rules} game={game} stake={chosen} />
-      </div>
+      <current.Play key={current.id} rules={rules} game={game} stake={chosen} setRound={setRound} />
       <Bets rules={rules} game={game} />
-      <div className="arcade-shops">
+      <div className="gambling-shops">
         <Shop rules={rules} game={game} />
         <div className="stack">
           <Treats rules={rules} game={game} onSaved={treats => setRules({ ...rules, treats })} />
@@ -104,136 +120,13 @@ function StakePicker({ value, onChange, coins, min }: { value: number; onChange:
   )
 }
 
-const blocked = (game: GameState, stake: number) => {
-  const w = game.wallet
-  return w.closed ? 'Closed' : w.coins < stake ? 'Not enough coins' : !w.plays ? `${w.next_play_xp} XP for another play` : ''
-}
-
-function Reels({ rules, game, stake }: { rules: Rules; game: GameState; stake: number }) {
-  const { toast } = useToast()
-  const [spin, setSpin] = useState<{ id: number; faces: Face[]; from: Face[] }>({ id: 0, faces: ['summit', 'summit', 'summit'], from: [] })
-  const [busy, setBusy] = useState(false)
-  const [result, setResult] = useState<{ won: number; pays: number; stake: number } | null>(null)
-  const share = shareFor(game.wallet.luck)
-  const why = blocked(game, stake)
-
-  const pull = async () => {
-    setBusy(true); setResult(null)
-    try {
-      const r = await post<{ faces: Face[]; pays: number; won: number; game: GameState }>('/arcade/spin', { stake })
-      setSpin(s => ({ id: s.id + 1, faces: r.faces, from: s.faces }))
-      // Matching first two reels: hold the third a little longer. The result is already decided.
-      const stops = showEffects() ? [800, 1300, r.faces[0] === r.faces[1] ? 2700 : 1800] : [0, 0, 60]
-      const ticking = window.setInterval(sound.tick, 75)
-      let past = 0
-      for (const at of stops) { await wait(at - past); past = at; sound.stop() }
-      window.clearInterval(ticking)
-      setGame(r.game)
-      setResult({ won: r.won, pays: r.pays, stake })
-      if (r.pays > 1) {
-        sound.win(r.pays); flyCoins(r.won); burst(r.pays >= 25 ? 2.4 : r.pays >= 8 ? 1.5 : 0.7)
-        if (r.pays >= 8) shake(9)
-      } else if (!r.pays) sound.lose()
-    } catch (e: any) { toast(e.message, 'error') } finally { setBusy(false) }
-  }
-
-  return (
-    <section className={cls('card machine', game.wallet.luck >= 80 && 'hot')} aria-labelledby="reels-title">
-      <h2 id="reels-title">Reels</h2>
-      <div className={cls('reels', result && result.pays > 1 && 'won')} role="img" aria-label={busy ? 'Spinning' : spin.faces.join(', ')}>
-        {spin.faces.map((f, i) => <Reel key={`${spin.id}-${i}`} face={f} from={spin.from[i]} index={i} slow={i === 2 && spin.faces[0] === spin.faces[1]} />)}
-      </div>
-      <p className={cls('machine-result', result && (result.pays > 1 ? 'win' : !result.pays && 'loss'))} role="status">
-        {busy ? 'Spinning…' : !result ? 'Three of a kind wins' : result.pays > 1 ? `${result.pays}× · +${result.won} coins` : result.pays ? 'A pair. Stake back' : `Lost ${result.stake} coins`}
-      </p>
-      <button className="btn btn-primary btn-lg btn-block" disabled={busy || !!why} onClick={pull}>{why || `Spin for ${stake}`}</button>
-      <table className="odds">
-        <caption>Odds right now, at {game.wallet.luck}% luck</caption>
-        <tbody>{rules.reels.map(r => {
-          const Icon = r.symbol === 'pair' ? null : FACES[r.symbol]
-          return <tr key={r.symbol}><td>{Icon ? <><Icon /><Icon /><Icon /></> : 'Any pair'}</td><td>{r.pays}×</td><td>1 in {(1 / (r.chance * share)).toFixed(r.chance > 0.05 ? 1 : 0)}</td></tr>
-        })}</tbody>
-      </table>
-    </section>
-  )
-}
-
-function Reel({ face, from, index, slow }: { face: Face; from?: Face; index: number; slow: boolean }) {
-  const [strip] = useState<Face[]>(() => from
-    ? [from, ...Array.from({ length: 14 + index * 7 + (slow ? 8 : 0) }, () => FACE_KEYS[Math.floor(Math.random() * FACE_KEYS.length)]), face]
-    : [face])
-  const still = !showEffects()
-  return (
-    <div className="reel">
-      <motion.div
-        initial={{ y: 0 }} animate={{ y: `${-(strip.length - 1) * 100}%` }} style={{ height: '100%' }}
-        transition={{ duration: still ? 0 : [0.8, 1.3, slow ? 2.7 : 1.8][index], ease: slow ? [0.1, 0.55, 0.15, 1] : [0.2, 0.7, 0.3, 1.03] }}
-      >
-        {strip.map((f, i) => { const Icon = FACES[f]; return <span key={i} className="face" data-face={f}><Icon /></span> })}
-      </motion.div>
-    </div>
-  )
-}
-
-function Climb({ rules, game, stake }: { rules: Rules; game: GameState; stake: number }) {
-  const { toast } = useToast()
-  const [busy, setBusy] = useState(false)
-  const [note, setNote] = useState<{ text: string; kind: 'win' | 'loss' } | null>(null)
-  const [fallen, setFallen] = useState(0)
-  const climb = game.wallet.climb
-  const { chance, steps } = rules.climb
-  const share = climb?.share ?? shareFor(game.wallet.luck)
-  const bet = climb?.stake ?? stake, at = climb?.step ?? 0
-  const pays = (n: number) => Math.round(bet * share / chance ** n)
-  const why = blocked(game, stake)
-
-  const act = async (fn: () => Promise<void>) => {
-    setBusy(true)
-    try { await fn() } catch (e: any) { toast(e.message, 'error') } finally { setBusy(false) }
-  }
-  const begin = () => act(async () => { setNote(null); setFallen(0); setGame((await post('/arcade/climb/start', { stake })).game); sound.start() })
-  const up = () => act(async () => {
-    const [r] = await Promise.all([post('/arcade/climb/step'), wait(showEffects() ? 450 + at * 70 : 0)])
-    if (!r.safe) { setFallen(r.step); setNote({ text: `Avalanche on step ${r.step}. Lost ${bet} coins`, kind: 'loss' }); sound.avalanche(); shake(12) }
-    else if (r.won) { setNote({ text: `Summit! +${r.won} coins`, kind: 'win' }); sound.win(12); burst(2.4); flyCoins(r.won) }
-    else { sound.step(r.step); burst(0.15 + r.step * 0.05) }
-    setGame(r.game)
-  })
-  const bank = () => act(async () => {
-    const r = await post('/arcade/climb/cash')
-    setNote({ text: `Banked +${r.won} coins`, kind: 'win' }); sound.win(at); flyCoins(r.won); setGame(r.game)
-  })
-
-  return (
-    <section className="card machine" aria-labelledby="climb-title">
-      <h2 id="climb-title">The Climb</h2>
-      <ol className={cls('climb', busy && climb && 'tense')}>
-        {Array.from({ length: steps }, (_, i) => steps - i).map(n => (
-          <li key={n} className={cls(n < at && 'past', n === at && 'here', n === at + 1 && climb && 'next', n === fallen && !climb && 'fell')} style={{ marginLeft: `${(n - 1) * 4.2}%` }}>
-            <span>{n === at && at > 0 ? <Footprints /> : n === steps ? <Mountain /> : n}</span><b>{pays(n)}</b><small>{(pays(n) / bet).toFixed(1)}×</small>
-          </li>
-        ))}
-      </ol>
-      <p className={cls('machine-result', note?.kind)} role="status">
-        {note?.text || (climb ? (at ? `${pays(at)} coins if you stop now` : `${bet} coins staked. Take the first step`) : 'Each step has a 70% chance. Bank it before the avalanche')}
-      </p>
-      {climb ? (
-        <div className="climb-actions">
-          <button className="btn btn-primary btn-lg" disabled={busy || !!game.wallet.closed} onClick={up}>Climb for {pays(at + 1)}</button>
-          <button className="btn btn-secondary btn-lg" disabled={busy || !at} onClick={bank}>{at ? `Bank ${pays(at)}` : 'Bank'}</button>
-        </div>
-      ) : <button className="btn btn-primary btn-lg btn-block" disabled={busy || !!why} onClick={begin}>{why || `Start with ${stake}`}</button>}
-    </section>
-  )
-}
-
 function Bets({ rules, game }: { rules: Rules; game: GameState }) {
   const { toast } = useToast()
   const [stake, setStake] = useState(25)
   const w = game.wallet, most = Math.min(rules.max_bet, w.coins)
   const amount = Math.min(stake, Math.max(most, rules.min_stake))
   const place = async (type: BetType) => {
-    try { setGame((await post('/arcade/bet', { type, stake: amount })).game); sound.coin() } catch (e: any) { toast(e.message, 'error') }
+    try { setGame((await post('/gambling/bet', { type, stake: amount })).game); sound.coin() } catch (e: any) { toast(e.message, 'error') }
   }
   return (
     <section className="card card-pad bets" aria-labelledby="bets-title">
@@ -288,7 +181,7 @@ function Shop({ rules, game }: { rules: Rules; game: GameState }) {
   const w = game.wallet
   const act = async (path: string, item: string) => {
     try {
-      setGame((await post(`/arcade/${path}`, { item })).game)
+      setGame((await post(`/gambling/${path}`, { item })).game)
       sound.quest(); burst(item.startsWith('fx') ? 1.2 : 0.4)
     } catch (e: any) { toast(e.message, 'error') }
   }
@@ -325,10 +218,10 @@ function Treats({ rules, game, onSaved }: { rules: Rules; game: GameState; onSav
   const [name, setName] = useState('')
   const [price, setPrice] = useState('200')
   const save = async (treats: Treat[]) => {
-    try { onSaved((await put('/arcade/treats', { treats })).treats); setName('') } catch (e: any) { toast(e.message, 'error') }
+    try { onSaved((await put('/gambling/treats', { treats })).treats); setName('') } catch (e: any) { toast(e.message, 'error') }
   }
   const redeem = async (t: Treat) => {
-    try { setGame((await post(`/arcade/treats/${t.id}/redeem`)).game); sound.big(); burst(1.6); toast(`Enjoy it: ${t.name}. You earned it.`) } catch (e: any) { toast(e.message, 'error') }
+    try { setGame((await post(`/gambling/treats/${t.id}/redeem`)).game); sound.big(); burst(1.6); toast(`Enjoy it: ${t.name}. You earned it.`) } catch (e: any) { toast(e.message, 'error') }
   }
   return (
     <section className="card card-pad" aria-labelledby="treats-title">
@@ -358,10 +251,10 @@ function Preferences({ game }: { game: GameState }) {
   const saveBed = async (bedtime: string) => {
     setBed(bedtime)
     if (bedtime) lastBed.current = bedtime
-    try { setGame((await patch('/arcade/prefs', { bedtime })).game) } catch (e: any) { toast(e.message, 'error') }
+    try { setGame((await patch('/gambling/prefs', { bedtime })).game) } catch (e: any) { toast(e.message, 'error') }
   }
   return (
-    <section className="card card-pad arcade-prefs" aria-labelledby="prefs-title">
+    <section className="card card-pad gambling-prefs" aria-labelledby="prefs-title">
       <h2 className="card-title" id="prefs-title"><Settings2 /> Sound and effects</h2>
       <div>
         <button className="btn btn-secondary btn-sm" aria-pressed={prefs.sound} onClick={() => { setPrefs({ sound: !prefs.sound }); sound.coin() }}>{prefs.sound ? <Volume2 /> : <VolumeX />} Sound {prefs.sound ? 'on' : 'off'}</button>
@@ -372,7 +265,7 @@ function Preferences({ game }: { game: GameState }) {
         <label><input type="checkbox" checked={!!bed} onChange={e => saveBed(e.target.checked ? lastBed.current : '')} /> Shut the games at</label>
         <input className="input input-sm" type="time" min="18:00" max="23:59" value={bed || lastBed.current} disabled={!bed} aria-label="Closing time" onChange={e => { if (e.target.value >= '18:00') saveBed(e.target.value) }} />
       </div>
-      <small>All-time arcade result: {game.wallet.arcade_net > 0 ? '+' : ''}{game.wallet.arcade_net} coins</small>
+      <small>All-time gambling result: {game.wallet.gambling_net > 0 ? '+' : ''}{game.wallet.gambling_net} coins</small>
     </section>
   )
 }
