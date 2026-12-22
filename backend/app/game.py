@@ -90,6 +90,10 @@ TOOLS = {
     "testplan": ("unit4", "a test plan", "/practice?tab=testplan"),
     "python": ("unit4", "a Python challenge", "/practice?tab=python"),
     "u3": ("unit3", "a Unit 3 task", "/practice?tab=unit3"),
+    "pseudocode": ("unit4", "a pseudocode answer", "/practice?tab=writing&task=pseudocode"),
+    "testing": ("unit4", "a testing log", "/practice?tab=writing&task=testing"),
+    "evaluation": ("unit4", "an evaluation", "/practice?tab=writing&task=evaluation"),
+    "costing": ("unit3", "a costing drill", "/practice?tab=costing"),
 }
 EARNING_KINDS = ("flashcard", "trap", "lesson_completed", "review_mistake")
 STRONG_ANSWER = 8
@@ -326,6 +330,8 @@ class _Replay:
         # Blank or near-blank submissions aren't practice.
         if score >= 3 and self._pay_once_today(f"check:{key}"):
             self._award("base", "Work checked", 10)
+        if tool == "mock" and previous is None:
+            self._award("bonus", "Whole mock finished", 150)
         gain = round(score - (previous or 0), 1)
         if gain > 0:
             label = "First score" if previous is None else f"New best, up {gain:g}"

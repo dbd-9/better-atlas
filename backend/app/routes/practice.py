@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import random
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from fastapi import APIRouter, Body, HTTPException, Query
 
-from .. import config
+from .. import config, marking
 from ..db import (
     get_content,
     get_db,
@@ -17,7 +18,7 @@ from ..db import (
 from ..exam_papers import attach_paper_documents
 from ..flashcards import MAX_ANSWER, blend, mark_answer
 from ..game import latest_reward
-from ..generators import generate_bundle
+from ..generators import generate_bundle, generate_unit3_scenario
 from ..graders import grade_flowchart, grade_testplan, grade_u3_task
 from ..past_papers import check_papers, public_past_papers
 from ..progress import (
@@ -30,6 +31,7 @@ from ..python_runner import grade_python, run_code
 from .common import _attempt_payload, _content_item, _save_attempt
 
 router = APIRouter()
+STRUCTURE_ONLY_MAX = 5
 
 
 # ---------------------------------------------------------------------------
@@ -151,14 +153,37 @@ def u3_check(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
     fields = body.get("fields") or {}
     if not isinstance(fields, dict):
         raise HTTPException(400, "fields must be an object")
+    brief = str(body.get("brief") or "").strip()
+    if len(brief) > marking.MAX_SCENARIO:
+        raise HTTPException(400, "That project brief is too long")
+    fields = {str(k)[:40]: str(v or "") for k, v in fields.items()}
+    if sum(len(v) for v in fields.values()) > marking.MAX_ANSWER:
+        raise HTTPException(400, "That answer is too long to mark in one go")
     with get_db() as conn:
         task = _content_item(conn, "u3_tasks", task_id)
-        if not task:
-            raise HTTPException(404, "Task not found")
-        feedback = grade_u3_task(task_id, fields)
-        info = _save_attempt(conn, "u3", task_id, feedback["score"], {"fields": fields}, feedback, "unit3")
+    if not task:
+        raise HTTPException(404, "Task not found")
+    structure = grade_u3_task(task_id, fields)
+    labels = {f["id"]: f["label"] for f in task["fields"]}
+    answer = "\n\n".join(f"{labels.get(k, k)}:\n{v.strip()}" for k, v in fields.items() if v.strip())
+    marked = marking.mark(task_id, answer, brief)
+    if marked["status"] == "marked":
+        feedback = {**structure, "score": marked["score"], "band": f"About {marked['low']}–{marked['high']} of {marked['max']} marks", "summary": marked["next_fix"], "marked": marked}
+    else:
+        # Word counts and key terms can't tell a good answer from nonsense, so this never reads as a pass.
+        feedback = {**structure, "score": min(structure["score"], STRUCTURE_ONLY_MAX), "band": "Structure check only", "marked": marked,
+                    "summary": f"{marked['message']} The list below only checks that the right parts are there, not whether they’re good."}
+    with get_db() as conn:
+        info = _save_attempt(conn, "u3", task_id, feedback["score"], {"fields": fields, "brief": brief}, feedback, "unit3")
         plan_completed = complete_for_check(conn, "u3", task_id, feedback["score"])
         return {**feedback, "attempt": info, "task_id": task_id, "plan_completed": plan_completed, "reward": latest_reward(conn)}
+
+
+@router.get("/api/practice/u3/brief")
+def u3_brief() -> dict[str, Any]:
+    """An invented project to write about."""
+    made = generate_unit3_scenario(random.Random())
+    return {"brief": "\n".join([made["context"], *(f"- {fact.replace('**', '')}" for fact in made["key_facts"])])}
 
 
 @router.get("/api/practice/traps")

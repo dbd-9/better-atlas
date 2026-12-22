@@ -14,19 +14,7 @@ from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 from .db import get_content, log_activity, now_iso, today_local
-from .planner import build_plan
-
-
-def local_date(iso: str | None) -> str:
-    if not iso:
-        return ""
-    try:
-        dt = datetime.fromisoformat(str(iso).replace("Z", "+00:00"))
-        if dt.tzinfo is not None:
-            dt = dt.astimezone()
-        return dt.date().isoformat()
-    except Exception:
-        return str(iso)[:10]
+from .planner import build_plan, local_date, mock_unit
 
 
 def _route(route: str) -> dict[str, str]:
@@ -67,10 +55,11 @@ def complete_for_lesson(conn: sqlite3.Connection, lesson_id: str) -> list[dict[s
 def complete_for_check(conn: sqlite3.Connection, tool: str, target_id: str, score: float) -> list[dict[str, Any]]:
     """Tick today's matching practice task once the check passes (6+, Python 8+)."""
     threshold = 8.0 if tool == "python" else 6.0
-    if float(score) < threshold:
-        return []
-    tab = {"flowchart": "flowchart", "testplan": "testplan", "python": "python", "u3": "unit3"}.get(tool)
-    if not tab:
+    if tool in ("pseudocode", "testing", "evaluation", "costing", "mock"):
+        threshold = 0.0  # saved work counts, matching build_plan
+    tab = {"flowchart": "flowchart", "testplan": "testplan", "python": "python", "u3": "unit3", "costing": "costing",
+           "pseudocode": "writing", "testing": "writing", "evaluation": "writing", "mock": "mock"}.get(tool)
+    if not tab or float(score) < threshold:
         return []
     plan = build_plan(conn)
     keys: list[str] = []
@@ -78,9 +67,16 @@ def complete_for_check(conn: sqlite3.Connection, tool: str, target_id: str, scor
         if t["kind"] != "practice":
             continue
         r = _route(t["route"])
+        if tab == "mock":
+            if r["path"] == "/mock" and r.get("unit") == mock_unit(target_id):
+                keys.append(t["key"])
+            continue
         if r.get("tab") != tab:
             continue
-        if tab == "unit3":
+        if tab == "writing":
+            if r.get("task") != tool:
+                continue
+        elif tab == "unit3":
             if r.get("task") != target_id:
                 continue
         elif r.get("scenario") and r["scenario"] != target_id:

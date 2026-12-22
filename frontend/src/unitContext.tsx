@@ -59,7 +59,7 @@ interface UnitContextValue {
 
 const UnitContext = createContext<UnitContextValue | null>(null)
 
-const U4_PRACTICE_TABS = new Set(['flowchart', 'testplan', 'python'])
+const U4_PRACTICE_TABS = new Set(['writing', 'flowchart', 'testplan', 'python'])
 
 export function UnitProvider({ children }: { children: React.ReactNode }) {
   const location = useLocation()
@@ -84,7 +84,7 @@ export function UnitProvider({ children }: { children: React.ReactNode }) {
       detected = unitParam
     } else if (path === '/library' && (filterParam === 'unit3' || filterParam === 'unit4')) {
       detected = filterParam
-    } else if (path === '/practice' && tabParam === 'unit3') {
+    } else if (path === '/practice' && (tabParam === 'unit3' || tabParam === 'costing')) {
       detected = 'unit3'
     } else if (path === '/practice' && tabParam && U4_PRACTICE_TABS.has(tabParam)) {
       detected = 'unit4'

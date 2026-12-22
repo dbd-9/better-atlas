@@ -125,7 +125,7 @@ def test_coming_back_after_a_lost_streak_is_rewarded(conn):
 def test_all_quests_open_one_chest(conn):
     day = DAY if DAY.toordinal() % 2 == 0 else DAY + timedelta(days=1)
     quests = {q["id"]: q for q in game.game_state(conn, day)["quests"]}
-    tool = {"flowchart": "flowchart", "testplan": "testplan", "python": "python", "unit3": "u3"}[quests["lab"]["route"].split("tab=")[1]]
+    tool = next(t for t, (_, _, route) in game.TOOLS.items() if route == quests["lab"]["route"])
     log(conn, day, "flashcard", *(f"card {i} · good" for i in range(8)))
     log(conn, day, "trap", *(f"t{i} · correct" for i in range(4)))
     assert not game.game_state(conn, day)["chest"]["opened"]
@@ -143,7 +143,7 @@ def test_lab_quest_follows_the_exam_calendar_and_code_run_switch(conn, monkeypat
         ((DAY - timedelta(days=1)).isoformat(),),
     )
     for i in range(4):
-        assert game.game_state(conn, DAY + timedelta(days=i))["quests"][1]["route"].endswith("tab=unit3")
+        assert game.game_state(conn, DAY + timedelta(days=i))["quests"][1]["route"] in {t[2] for t in game.TOOLS.values() if t[0] == "unit3"}
     conn.execute("DELETE FROM exam_sessions")
     monkeypatch.setattr(game.config, "CODE_RUN_ENABLED", False)
     for i in range(4):

@@ -211,6 +211,20 @@ CREATE TABLE IF NOT EXISTS review_mistakes (
     FOREIGN KEY(review_id) REFERENCES exam_reviews(id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS idx_mistakes_review ON review_mistakes(review_id);
+CREATE TABLE IF NOT EXISTS mocks (
+    id TEXT PRIMARY KEY,
+    unit_id TEXT NOT NULL,
+    paper_id TEXT NOT NULL,
+    template TEXT NOT NULL DEFAULT '',
+    title TEXT NOT NULL,
+    short INTEGER NOT NULL DEFAULT 0,
+    paper TEXT NOT NULL,
+    sittings TEXT NOT NULL,
+    answers TEXT NOT NULL DEFAULT '{}',
+    results TEXT NOT NULL DEFAULT '{}',
+    attempt_id INTEGER,
+    created_at TEXT NOT NULL
+);
 """
 
 

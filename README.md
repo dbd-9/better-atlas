@@ -164,7 +164,7 @@ The **sidebar divides Unit 3 and Unit 4 into two dedicated tabs** (purple for Un
 
 | Page | What it does |
 |---|---|
-| **Overview** | Unit-scoped greeting (neutral when no name is set), next session countdown for the active unit (or an **Add exam dates** prompt when none are scheduled), today’s ≤ 60 minute plan (with a quick toggle for all tasks), **streak, daily quests, level and badges**, module progress, **Study log**, active unit grade card, continue-learning, recent practice and files. Matching plan tasks tick automatically. |
+| **Overview** | Unit-scoped greeting (neutral when no name is set), next session countdown for the active unit (or an **Add exam dates** prompt when none are scheduled), today’s plan (with a quick toggle for all tasks), **streak, daily quests, level and badges**, module progress, **Study log**, active unit grade card, continue-learning, recent practice and files. Matching plan tasks tick automatically. |
 | **Library** | Apple Finder-inspired split layout with color-coded sidebar & mobile rails, collapsible **Folder** view and sortable 6-column **List** view, bottom Path Bar, client + server **SHA-256 duplicate protection**, **ZIP archive contents explorer** + pack filter, and **universal Inbox textbooks** searchable from any unit. **PDFs open in a built-in PDF.js viewer** with **Extracted text** and **Re-index text** controls. Fresh installs start empty. |
 | **Learn** | 13 short modules (55 bite-size cards) and 17 examiner-report insights across Units 3 & 4, filtered to the active unit tab (with a quick switch for all modules). Each card has a quick check. |
 | **Practice** | Unit-scoped workspace grid: **Unit 4** highlights Flowchart builder, Test Plan lab, Python lab (mini IDE) and Exam questions (15 past-paper scenarios + generated papers); **Unit 3** highlights the four dedicated workspaces (PID, Gantt & cost, Checkpoint report, Sponsor email). Traps and Flashcards work across both units. Every check returns **1–10** with specific fixes and saves the attempt. |
@@ -196,7 +196,8 @@ The January 2027 sessions and rooms are pre-filled; change them in **Settings �
 
 ### Daily plan
 
-- Hard-capped at **60 minutes/day** (adjustable between 15 and 60 in Settings).
+- **60 minutes/day** by default; choose anything from 15 to 240 in Settings. It never plans past your limit.
+- Tasks follow the marks you are losing: recent scores and how many marks each activity carries decide what comes up. Mocks are planned until two days before an exam.
 - Outside dated exam sessions the plan mixes ~60% Unit 4 / 40% Unit 3; around dated Unit 4 sessions it focuses on Unit 4 recap, and between Unit 4 and Unit 3 sessions on Unit 3. Without dates it simply builds a balanced Units 3 & 4 plan.
 - Miss a day or pause today? Nothing piles up — the plan is generated fresh per day.
 - Matching tasks tick automatically once the work is done. Ticking a task by hand is only a reminder and earns no XP.
@@ -367,6 +368,17 @@ Four guided workspaces matching the mark allocations:
 - **Gantt, resource & cost plan** (14 marks): 8+ dated tasks, lifecycle ordering with testing before go-live, resource allocated on every task, milestones, labour costs with hours × rate, hardware/software/training/contingency, and arithmetic check that itemised costs add to the TOTAL line.
 - **Project Checkpoint Report** (8 marks): progress vs plan, issues log using the Part B issues, action/owner/date/status, quality review, lifecycle review, transferable lessons.
 - **Sponsor email** (22 marks): subject/greeting, progress vs objectives, evaluated success criteria with evidence, supported performance judgements, lifecycle links, forward-looking recommendations, professional close.
+
+### Writing lab, costing, mocks and Beat the examiner
+
+- **Writing lab** (Unit 4): pseudocode, testing evidence and evaluation, on past-paper scenarios. Drafts save as you type.
+- **Costing** (Unit 3): a new made-up project each time. Work out hours, dates, costs and the total, with the working shown after each step.
+- **Timed mock**: a whole paper in the real sittings (Unit 4: 3 × 2 h; Unit 3: 3 h + 2 h), or a short version at a third of the time. Answers save as you go, and the Tutor is locked while a sitting runs.
+- **Beat the examiner**: guess the mark a real student answer got, then see what the examiner said. It reads the examiner reports in your Library, so add those first.
+
+Written answers, including the four Unit 3 workspaces, are marked by your AI provider against paraphrased mark-scheme bands. Your answer, the brief and up to three marked answers from your Library are sent to it. With AI off, you mark mocks yourself, and Unit 3 workspaces only get a structure check worth at most 5 out of 10.
+
+**How far to trust the marks:** we compared them with 22 answers Pearson examiners had marked. Of the 10 in the lowest band, nine came out within 2 marks. Strong answers came out too low, code most of all (answers worth 22–24 got 12–18). The prompt was adjusted using the same 22 answers, so expect new ones to be no better than this. Use the feedback to find what to fix, not to predict a grade.
 
 ### Examiner traps & flashcards
 

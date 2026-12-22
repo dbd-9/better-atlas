@@ -44,7 +44,7 @@ test('text fields undo and redo whole typing bursts and stay in sync with React 
   await page.request.post(server + '/api/setup/finish', { data: { marks: {} } })
 
   await page.goto(server + '/practice?tab=unit3&task=u3-pid')
-  const field = page.locator('textarea').first()
+  const field = page.locator('textarea:not(#u3-brief)').first()
   await field.waitFor()
   await field.click()
   await page.keyboard.type('hello')

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import copy
 import json
+import random
 import sqlite3
 from typing import Any
 
@@ -11,6 +12,7 @@ from .db import get_db, get_setting, init_schema, now_iso, set_setting
 from .generators import DEFAULT_SOLAR_PARAMS, _flow_exam, make_python_scenario
 from .exam_papers import reclassify_exam_papers
 from .ingestion import seed_library
+from .past_papers import _make_generic_scenarios, build_template
 from .review_content import REVIEW_SEEDS
 
 SEED_VERSION = 5
@@ -133,14 +135,28 @@ def _seed_python_scenarios() -> list[dict[str, Any]]:
     return items
 
 
+def _seed_past_scenarios() -> dict[str, list[dict[str, Any]]]:
+    out: dict[str, list[dict[str, Any]]] = {"flow": [], "testplan": [], "python": []}
+    for short, key in sc.PAST_TOPICS.items():
+        built = _make_generic_scenarios(build_template(key), f"past-{short}", random.Random(0))
+        for kind, item in built.items():
+            item["generated"] = False
+            if kind == "python":
+                item["title"] = item["title"].removesuffix(" (generated)")
+                item["level"] = "Past paper · Core"
+            out[kind].append(item)
+    return out
+
+
 def seed_content_items(conn: sqlite3.Connection) -> None:
+    past = _seed_past_scenarios()
     kinds: list[tuple[str, list[dict[str, Any]]]] = [
         ("units", sc.UNITS),
         ("lessons", sc.LESSONS),
         ("insights", sc.EXAMINER_INSIGHTS),
-        ("flow_scenarios", _seed_flow_scenarios()),
-        ("testplan_scenarios", _seed_testplan_scenarios()),
-        ("python_scenarios", _seed_python_scenarios()),
+        ("flow_scenarios", _seed_flow_scenarios() + past["flow"]),
+        ("testplan_scenarios", _seed_testplan_scenarios() + past["testplan"]),
+        ("python_scenarios", _seed_python_scenarios() + past["python"]),
         ("u3_tasks", sc.U3_TASKS),
         ("traps", sc.TRAPS),
         ("flashcards", sc.FLASHCARDS),

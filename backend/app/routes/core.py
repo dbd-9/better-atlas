@@ -85,8 +85,8 @@ def patch_settings(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
                 minutes = int(body["daily_minutes"])
             except Exception:
                 raise HTTPException(400, "daily_minutes must be a number")
-            if minutes > 60:
-                minutes = 60
+            if minutes > 240:
+                minutes = 240
             if minutes < 15:
                 minutes = 15
             set_setting(conn, "daily_minutes", minutes)

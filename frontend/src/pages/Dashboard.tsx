@@ -466,8 +466,8 @@ export default function Dashboard() {
             ) : (
               <div className="quick-actions">
                 <button className="quick-action" onClick={openUpload}><span className="qa-icon"><Upload /></span> Upload files</button>
-                <button className="quick-action purple" onClick={() => navigate('/practice?tab=flowchart&scenario=solar-quote')}><span className="qa-icon"><Layers /></span> Flowchart builder</button>
-                <button className="quick-action green" onClick={() => navigate('/practice?tab=python&scenario=py-bands')}><span className="qa-icon"><Code2 /></span> Python lab</button>
+                <button className="quick-action purple" onClick={() => navigate('/practice?tab=flowchart&scenario=past-pizza-flow')}><span className="qa-icon"><Layers /></span> Flowchart builder</button>
+                <button className="quick-action green" onClick={() => navigate('/practice?tab=python&scenario=past-parcel-python')}><span className="qa-icon"><Code2 /></span> Python lab</button>
                 <button className="quick-action orange" onClick={() => navigate('/practice?tab=testplan')}><span className="qa-icon"><ClipboardCheck /></span> Test Plan lab</button>
               </div>
             )}
@@ -552,6 +552,9 @@ function attemptTitle(a: any): string {
     'u3-plans': 'Unit 3 · Gantt, resource & cost plan', 'u3-checkpoint': 'Unit 3 · Checkpoint report', 'u3-email': 'Unit 3 · Sponsor email',
   }
   if (map[a.scenario_id]) return map[a.scenario_id]
+  const lab: Record<string, string> = { pseudocode: 'Pseudocode', testing: 'Testing evidence', evaluation: 'Evaluation', costing: 'Costing drill', examiner: 'Beat the examiner' }
+  if (lab[a.tool]) return lab[a.tool]
+  if (a.tool === 'mock') return a.payload?.title ? `Mock · ${a.payload.title}` : 'Timed mock'
   if (typeof a.scenario_id === 'string' && a.scenario_id.startsWith('gen-')) {
     const cleaned = a.scenario_id
       .replace(/^gen-(?:u[34]-)?/, '')

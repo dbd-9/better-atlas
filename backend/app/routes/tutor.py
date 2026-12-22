@@ -14,6 +14,7 @@ from ..db import (
     log_activity,
     now_iso,
 )
+from ..mocks import active_sitting
 from .common import _content_item
 
 router = APIRouter()
@@ -71,6 +72,8 @@ def tutor_chat(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
         unit_filter = "all"
     conversation_id = body.get("conversation_id")
     with get_db() as conn:
+        if active_sitting(conn):
+            raise HTTPException(409, "Tutor is locked while your mock is running. Finish the sitting first.")
         if conversation_id is not None:
             conv = conn.execute("SELECT * FROM conversations WHERE id=?", (conversation_id,)).fetchone()
             if not conv:

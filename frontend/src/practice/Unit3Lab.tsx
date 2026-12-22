@@ -6,6 +6,7 @@ import {
 import { get, post } from '../api'
 import { useToast } from '../components/toast'
 import { CheckStatusIcon, ErrorState, ScoreRing, Spinner } from '../components/ui'
+import { MarkResult } from '../exam/Marks'
 import { cls, formatWhen } from '../utils'
 import type { GradeFeedback } from '../types'
 
@@ -25,6 +26,9 @@ export default function Unit3Lab() {
   const [error, setError] = useState('')
   const [loaded, setLoaded] = useState(false)
   const resultRef = useRef<HTMLDivElement>(null)
+  const [brief, setBrief] = useState(() => { try { return localStorage.getItem('atlas:u3:brief') || '' } catch { return '' } })
+  useEffect(() => { try { localStorage.setItem('atlas:u3:brief', brief) } catch {} }, [brief])
+  const newBrief = () => get('/practice/u3/brief').then((d) => setBrief(d.brief)).catch((e) => toast(e.message, 'error'))
 
   useEffect(() => {
     const paramTask = searchParams.get('task')
@@ -117,6 +121,7 @@ export default function Unit3Lab() {
 
   const loadAttempt = (a: any) => {
     setFields(a.payload?.fields || {})
+    if (a.payload?.brief) setBrief(a.payload.brief)
     setFeedback(a.feedback)
     toast(`Loaded attempt from ${formatWhen(a.created_at)}`)
   }
@@ -125,12 +130,12 @@ export default function Unit3Lab() {
     if (!task) return
     setChecking(true)
     try {
-      const res = await post('/practice/u3/check', { task_id: task.id, fields })
+      const res = await post('/practice/u3/check', { task_id: task.id, fields, brief })
       setFeedback(res)
       setLatest((prev) => ({ ...prev, [task.id]: { score: res.score, created_at: new Date().toISOString() } }))
       const hist = await get(`/attempts?tool=u3&scenario_id=${encodeURIComponent(task.id)}&limit=8`)
       setAttempts(hist.attempts || [])
-      toast(`Checked: ${res.score}/10 — ${res.band}`)
+      toast(res.band)
       window.dispatchEvent(new CustomEvent('atlas:progress-updated', { detail: { source: 'u3' } }))
       if (res.plan_completed?.length) toast(`Plan task ticked: ${res.plan_completed[0].title}`)
       if (window.innerWidth < 1080) window.setTimeout(() => resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80)
@@ -159,8 +164,10 @@ export default function Unit3Lab() {
             </button>
           ))}
         </div>
-        <div className="lab-brief">
-          <p>{task.brief}</p>
+        <div className="lab-brief u3-brief">
+          <label htmlFor="u3-brief">Project brief</label>
+          <textarea id="u3-brief" className="textarea" rows={brief ? 7 : 2} maxLength={12000} value={brief} onChange={(e) => setBrief(e.target.value)} placeholder="Paste the brief from a past paper, or get a made-up project. Your answers are marked against it." />
+          <button type="button" className="btn btn-secondary btn-sm" onClick={newBrief}>{brief ? 'Swap for a new project' : 'Give me a project'}</button>
         </div>
       </div>
 
@@ -181,7 +188,7 @@ export default function Unit3Lab() {
                 </span>
               )}
               <button className="btn btn-ghost btn-sm" onClick={reset}><RotateCcw /> Clear</button>
-              <button className="btn btn-primary" onClick={check} disabled={checking}>{checking ? <Loader2 className="spin" /> : <CheckCircle2 />} Check my work</button>
+              <button className="btn btn-primary" onClick={check} disabled={checking}>{checking ? <Loader2 className="spin" /> : <CheckCircle2 />} {checking ? 'Marking…' : 'Mark my work'}</button>
             </div>
           </div>
           <div className="u3-fields">
@@ -202,7 +209,7 @@ export default function Unit3Lab() {
 
         <aside className="stack u3-side" ref={resultRef}>
           <div className="card card-pad feedback-card">
-            {feedback ? (
+            {feedback?.marked?.status === 'marked' ? <MarkResult result={feedback.marked} /> : feedback ? (
               <>
                 <div className="feedback-head">
                   <ScoreRing score={feedback.score} max={10} size={86} subtitle="/ 10" />
@@ -229,8 +236,8 @@ export default function Unit3Lab() {
             ) : (
               <div className="feedback-empty compact-empty">
                 <div className="feedback-empty-art purple"><Target /></div>
-                <h2>Examiner-style feedback</h2>
-                <p>Draft each section using the scenario details, then press <strong>Check my work</strong>. You’ll get a score out of 10 plus exact gaps to fix — SMART objectives, justifications, issues with actions, or evaluated success criteria.</p>
+                <h2>Marked against the bands</h2>
+                <p>Fill in the sections, then press <strong>Mark my work</strong>. It can take up to a minute.</p>
               </div>
             )}
           </div>
@@ -242,7 +249,7 @@ export default function Unit3Lab() {
                 {attempts.map((a) => (
                   <button key={a.id} className="history-row" onClick={() => loadAttempt(a)}>
                     <span className={cls('attempt-score small', a.score >= 8 ? 'good' : a.score >= 5 ? 'mid' : 'low')}>{a.score}</span>
-                    <span style={{ flex: 1, textAlign: 'left' }}><strong>{formatWhen(a.created_at)}</strong><small>{a.feedback?.passed}/{a.feedback?.total_checks} checks passed</small></span>
+                    <span style={{ flex: 1, textAlign: 'left' }}><strong>{formatWhen(a.created_at)}</strong><small>{a.feedback?.band}</small></span>
                     <ChevronRight size={15} />
                   </button>
                 ))}

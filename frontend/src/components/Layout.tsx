@@ -32,7 +32,7 @@ const SHARED_NAV = [
 
 const PAGE_TITLES: Record<string, string> = {
   '/': 'Overview', '/library': 'Library', '/learn': 'Learn', '/practice': 'Practice',
-  '/review': 'Post-exam review', '/tutor': 'Tutor', '/holdmyhand': 'HoldMyHand', '/grades': 'Grades', '/settings': 'Settings', '/gambling': 'Gambling',
+  '/review': 'Post-exam review', '/tutor': 'Tutor', '/holdmyhand': 'HoldMyHand', '/grades': 'Grades', '/settings': 'Settings', '/gambling': 'Gambling', '/mock': 'Timed mock',
 }
 
 interface CmdItem { label: string; sub?: string; to: string; unit?: ActiveUnit; icon: React.ComponentType<{ className?: string }>; keywords?: string }

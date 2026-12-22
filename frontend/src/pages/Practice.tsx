@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import {
   ArrowLeft, ArrowRight, BookOpen, Calendar, ClipboardCheck, ClipboardList, Code2, FileQuestion,
-  Mail, Target, Workflow, Zap,
+  Mail, PenLine, PoundSterling, Scale, Target, Timer, Workflow, Zap,
 } from 'lucide-react'
 import FlowchartLab from '../practice/FlowchartLab'
 import TestPlanLab from '../practice/TestPlanLab'
@@ -12,6 +12,9 @@ import Unit3Lab from '../practice/Unit3Lab'
 import ExamQuestionsLab from '../practice/ExamQuestionsLab'
 import TrapsLab from '../practice/TrapsLab'
 import FlashcardsLab from '../practice/FlashcardsLab'
+import WritingLab from '../practice/WritingLab'
+import CostingLab from '../practice/CostingLab'
+import ExaminerLab from '../practice/ExaminerLab'
 import { useActiveUnit } from '../unitContext'
 import { cls } from '../utils'
 
@@ -19,6 +22,7 @@ interface PracticeCard {
   key: string
   tab: string
   task?: string
+  to?: string
   label: string
   short: string
   icon: React.ComponentType<any>
@@ -31,8 +35,16 @@ interface PracticeCard {
 
 const U4_CARDS: PracticeCard[] = [
   {
+    key: 'mock', tab: 'mock', to: '/mock?unit=unit4', label: 'Timed mock', short: 'Mock', icon: Timer, iconColor: 'orange', group: 'labs',
+    unit: 'unit4', tag: '3 sittings · 68 marks', desc: 'Sit a full Unit 4 paper in three 2-hour sittings, then get it marked against the bands.',
+  },
+  {
     key: 'flowchart', tab: 'flowchart', label: 'Flowchart builder', short: 'Flowchart', icon: Workflow, iconColor: 'blue', group: 'labs',
     unit: 'unit4', tag: 'Activity 1 · 10 marks', desc: 'Drag real BCS shapes onto a canvas, connect them and check your chart against the rubric.',
+  },
+  {
+    key: 'pseudocode', tab: 'writing', task: 'pseudocode', label: 'Pseudocode', short: 'Pseudocode', icon: PenLine, iconColor: 'blue', group: 'labs',
+    unit: 'unit4', tag: 'Activity 2 · 10 marks', desc: 'Write pseudocode for a past-paper scenario and see which band it reaches.',
   },
   {
     key: 'testplan', tab: 'testplan', label: 'Test Plan lab', short: 'Test plan', icon: ClipboardCheck, iconColor: 'blue', group: 'labs',
@@ -43,8 +55,20 @@ const U4_CARDS: PracticeCard[] = [
     unit: 'unit4', tag: 'Activity 4 · 24 marks', desc: 'Write and run real Python with a mini IDE, then check it against the brief and scenario tests.',
   },
   {
+    key: 'testing', tab: 'writing', task: 'testing', label: 'Testing evidence', short: 'Testing', icon: ClipboardList, iconColor: 'blue', group: 'labs',
+    unit: 'unit4', tag: 'Activity 4 · 6 marks', desc: 'Log what broke, what you changed and why. This is where most students lose marks.',
+  },
+  {
+    key: 'evaluation', tab: 'writing', task: 'evaluation', label: 'Evaluation', short: 'Evaluation', icon: Scale, iconColor: 'purple', group: 'labs',
+    unit: 'unit4', tag: 'Activity 5 · 12 marks', desc: 'Judge your program with evidence instead of writing a diary.',
+  },
+  {
     key: 'exam', tab: 'exam', label: 'Exam questions', short: 'Exam Qs', icon: FileQuestion, iconColor: 'orange', group: 'labs',
     unit: 'unit4', tag: 'Past papers', desc: 'Clean Unit 4 exam sheets with bold key facts — plus unlimited freshly generated past-paper scenarios.',
+  },
+  {
+    key: 'examiner', tab: 'examiner', label: 'Beat the examiner', short: 'Examiner', icon: Scale, iconColor: 'green', group: 'quick',
+    unit: 'unit4', tag: 'Real answers', desc: 'Guess the mark a real student answer got, then see why.',
   },
   {
     key: 'traps', tab: 'traps', label: 'Examiner traps', short: 'Traps', icon: Zap, iconColor: 'orange', group: 'quick',
@@ -58,12 +82,20 @@ const U4_CARDS: PracticeCard[] = [
 
 const U3_CARDS: PracticeCard[] = [
   {
+    key: 'mock', tab: 'mock', to: '/mock?unit=unit3', label: 'Timed mock', short: 'Mock', icon: Timer, iconColor: 'orange', group: 'labs',
+    unit: 'unit3', tag: 'Parts A and B · 66 marks', desc: 'Sit Part A in 3 hours and Part B in 2, with your Part A work carried over.',
+  },
+  {
     key: 'u3-pid', tab: 'unit3', task: 'u3-pid', label: 'Project Initiation Document', short: 'PID', icon: ClipboardList, iconColor: 'purple', group: 'labs',
     unit: 'unit3', tag: 'Part A · 22 marks', desc: 'Write SMART objectives, deliverables, constraints, assumptions and risk plans tied to the brief.',
   },
   {
     key: 'u3-plans', tab: 'unit3', task: 'u3-plans', label: 'Gantt, resources & cost plan', short: 'Gantt & cost', icon: Calendar, iconColor: 'purple', group: 'labs',
     unit: 'unit3', tag: 'Part A · 14 marks', desc: 'Sequence lifecycle tasks, assign resources and budgets, and test before launch.',
+  },
+  {
+    key: 'costing', tab: 'costing', label: 'Costing trainer', short: 'Costing', icon: PoundSterling, iconColor: 'green', group: 'labs',
+    unit: 'unit3', tag: 'Part A · feeds 14 marks', desc: 'Turn function points into hours, wages and dates, then rework them when Part B goes wrong.',
   },
   {
     key: 'u3-checkpoint', tab: 'unit3', task: 'u3-checkpoint', label: 'Project Checkpoint Report', short: 'Checkpoint', icon: Target, iconColor: 'blue', group: 'labs',
@@ -88,18 +120,20 @@ const TOOL_BAR_BY_UNIT: Record<'unit3' | 'unit4', { key: string; label: string; 
     { key: 'flowchart', label: 'Flowchart builder', short: 'Flowchart', icon: Workflow },
     { key: 'testplan', label: 'Test Plan lab', short: 'Test plan', icon: ClipboardCheck },
     { key: 'python', label: 'Python lab', short: 'Python', icon: Code2 },
+    { key: 'writing', label: 'Pseudocode, testing and evaluation', short: 'Writing', icon: PenLine },
     { key: 'exam', label: 'Exam questions', short: 'Exam Qs', icon: FileQuestion },
     { key: 'traps', label: 'Examiner traps', short: 'Traps', icon: Zap },
     { key: 'flashcards', label: 'Flashcards', short: 'Cards', icon: BookOpen },
   ],
   unit3: [
     { key: 'unit3', label: 'Unit 3 workspaces', short: 'Workspaces', icon: ClipboardList },
+    { key: 'costing', label: 'Costing trainer', short: 'Costing', icon: PoundSterling },
     { key: 'traps', label: 'Examiner traps', short: 'Traps', icon: Zap },
     { key: 'flashcards', label: 'Flashcards', short: 'Cards', icon: BookOpen },
   ],
 }
 
-const VALID_TABS = new Set(['flowchart', 'testplan', 'python', 'unit3', 'exam', 'traps', 'flashcards'])
+const VALID_TABS = new Set(['flowchart', 'testplan', 'python', 'unit3', 'exam', 'traps', 'flashcards', 'writing', 'costing', 'examiner'])
 
 export default function Practice() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -108,9 +142,9 @@ export default function Practice() {
   const rawTab = searchParams.get('tab') || ''
   const tab = VALID_TABS.has(rawTab) ? rawTab : ''
   const viewUnit: 'unit3' | 'unit4' =
-    searchParams.get('unit') === 'unit3' || tab === 'unit3'
+    searchParams.get('unit') === 'unit3' || tab === 'unit3' || tab === 'costing'
       ? 'unit3'
-      : searchParams.get('unit') === 'unit4' || ['flowchart', 'testplan', 'python'].includes(tab)
+      : searchParams.get('unit') === 'unit4' || ['flowchart', 'testplan', 'python', 'writing', 'examiner'].includes(tab)
         ? 'unit4'
         : activeUnit
 
@@ -120,6 +154,7 @@ export default function Practice() {
   const toolbarTabs = TOOL_BAR_BY_UNIT[viewUnit]
 
   const openCard = (card: PracticeCard) => {
+    if (card.to) { navigate(card.to); return }
     const next = new URLSearchParams()
     next.set('tab', card.tab)
     if (card.task) next.set('task', card.task)
@@ -146,8 +181,8 @@ export default function Practice() {
             <h1 className="page-title">{viewUnit === 'unit3' ? 'Unit 3 Practice' : 'Unit 4 Practice'}</h1>
             <p className="page-sub">
               {viewUnit === 'unit3'
-                ? 'Four focused workspaces matching Parts A and B — every check scores out of 10 with specific feedback.'
-                : 'Pick one Unit 4 lab to work on. Every lab checks your answer, scores it out of 10 and gives you the next fix.'}
+                ? 'Workspaces matching Parts A and B — every check scores out of 10 with specific feedback.'
+                : 'Pick one Unit 4 lab to work on. Every lab checks your answer and tells you what to fix next.'}
             </p>
           </div>
         </div>
@@ -243,6 +278,9 @@ export default function Practice() {
           {tab === 'exam' && <ExamQuestionsLab />}
           {tab === 'traps' && <TrapsLab />}
           {tab === 'flashcards' && <FlashcardsLab />}
+          {tab === 'writing' && <WritingLab />}
+          {tab === 'costing' && <CostingLab />}
+          {tab === 'examiner' && <ExaminerLab />}
         </motion.div>
       </AnimatePresence>
     </div>

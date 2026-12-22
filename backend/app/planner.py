@@ -2,11 +2,11 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from .db import get_content, get_setting
-from .seed_content import U4_COMPONENTS, UNITS
+from .seed_content import PAST_TOPICS, U4_COMPONENTS, UNITS
 
 U3_PARTS = [
     {"key": "part_a", "name": "Part A · PID + planning docs", "max": 36},
@@ -135,42 +135,262 @@ def _phase(conn: sqlite3.Connection, now: datetime) -> tuple[str, str]:
     return "post", "Assessments complete"
 
 
-U4_LESSON_ROTATION = ["u4-flowchart-symbols", "u4-testplans", "u4-flowchart-logic", "u4-python", "u4-testing", "u4-evaluation", "u4-pseudocode"]
-U3_LESSON_ROTATION = ["u3-pid", "u3-mission", "u3-plans", "u3-checkpoint", "u3-risk-quality", "u3-email"]
-U4_PRACTICE_ROTATION = [
-    {"title": "Flowchart lab: solar quotation", "minutes": 20, "route": "/practice?tab=flowchart&scenario=solar-quote", "detail": "Build the flow and press Check my work."},
-    {"title": "Test Plan lab: solar quotation", "minutes": 20, "route": "/practice?tab=testplan&scenario=solar-quote-testplan", "detail": "Cover normal, abnormal and extreme data."},
-    {"title": "Python lab: validate roof length", "minutes": 20, "route": "/practice?tab=python&scenario=py-length", "detail": "Loops + ValueError. Score 8+ before moving on."},
-    {"title": "Python lab: quote bands", "minutes": 20, "route": "/practice?tab=python&scenario=py-bands", "detail": "One band, one quote, correct total."},
-    {"title": "Python lab: full solar quote", "minutes": 20, "route": "/practice?tab=python&scenario=py-full", "detail": "Exam-style challenge: validation + quote + save."},
-    {"title": "Flowchart lab: validate length & width", "minutes": 20, "route": "/practice?tab=flowchart&scenario=solar-quote", "detail": "Focus on retry loops and Yes/No labels."},
-]
-U3_PRACTICE_ROTATION = [
-    {"title": "Unit 3 traps: PID & planning", "minutes": 10, "route": "/practice?tab=traps&unit=unit3", "detail": "Quick examiner-trap questions."},
-    {"title": "Unit 3 workspace: PID objectives", "minutes": 10, "route": "/practice?tab=unit3&task=u3-pid", "detail": "Draft 3 SMART objectives, then Check my work."},
-    {"title": "Unit 3 workspace: issues log", "minutes": 10, "route": "/practice?tab=unit3&task=u3-checkpoint", "detail": "Write a tight issues log from the Part B brief."},
-    {"title": "Unit 3 workspace: Gantt & costs", "minutes": 10, "route": "/practice?tab=unit3&task=u3-plans", "detail": "List 8 lifecycle tasks with resources."},
-    {"title": "Unit 3 traps: checkpoint & email", "minutes": 10, "route": "/practice?tab=traps&unit=unit3", "detail": "Test the examiner-report warnings."},
-    {"title": "Unit 3 workspace: sponsor email", "minutes": 10, "route": "/practice?tab=unit3&task=u3-email", "detail": "Evaluate two success criteria with evidence."},
-]
+def local_date(iso: str | None) -> str:
+    if not iso:
+        return ""
+    try:
+        dt = datetime.fromisoformat(str(iso).replace("Z", "+00:00"))
+        if dt.tzinfo is not None:
+            dt = dt.astimezone()
+        return dt.date().isoformat()
+    except Exception:
+        return str(iso)[:10]
 
 
-def _lesson_title(conn: sqlite3.Connection, lesson_id: str) -> str:
-    row = conn.execute("SELECT data FROM content_items WHERE kind='lessons' AND id=?", (lesson_id,)).fetchone()
-    if not row:
-        return "Lesson"
-    return json.loads(row["data"]).get("title", "Lesson")
+# id: (unit, max marks, drill minutes, unit_marks key, name)
+ACTIVITIES: dict[str, tuple[str, int, int, str, str]] = {
+    "flowchart": ("unit4", 10, 20, "flowchart", "Flowchart"),
+    "pseudocode": ("unit4", 10, 20, "pseudocode", "Pseudocode"),
+    "testplan": ("unit4", 6, 15, "test_plan", "Test plan"),
+    "code": ("unit4", 24, 35, "program", "Program"),
+    "testing": ("unit4", 6, 15, "testing", "Testing evidence"),
+    "evaluation": ("unit4", 12, 25, "evaluation", "Evaluation"),
+    "u3-pid": ("unit3", 22, 30, "part_a", "PID"),
+    "u3-plans": ("unit3", 14, 25, "part_a", "Plans and costs"),
+    "u3-checkpoint": ("unit3", 8, 15, "part_b", "Checkpoint report"),
+    "u3-email": ("unit3", 22, 30, "part_b", "Sponsor email"),
+}
+TOOL_ACTIVITY = {"flowchart": "flowchart", "pseudocode": "pseudocode", "testplan": "testplan", "python": "code", "testing": "testing", "evaluation": "evaluation", "costing": "u3-plans"}
+SCENARIOS = {
+    "flowchart": [f"past-{t}-flow" for t in PAST_TOPICS] + ["solar-quote"],
+    "testplan": [f"past-{t}-testplan" for t in PAST_TOPICS] + ["solar-quote-testplan"],
+    "code": [f"past-{t}-python" for t in PAST_TOPICS] + ["py-full"],
+}
+PRIOR = 0.4
+ANCHOR = date(2026, 12, 1)  # spacing is replayed from here, so a day's list never depends on ticks
+RECALL_MINUTES = 5
+UNIT_NAMES = {"unit3": "Unit 3", "unit4": "Unit 4"}
+
+
+def _json(raw: Any) -> Any:
+    try:
+        return json.loads(raw) if isinstance(raw, str) else raw
+    except ValueError:
+        return None
+
+
+def mock_unit(*values: Any) -> str:
+    """Which unit a mock belongs to, from its id, payload or feedback."""
+    for v in values:
+        if isinstance(v, dict):
+            v = v.get("unit_id") or v.get("unit")
+        text = str(v or "").lower()
+        if "unit3" in text or "u3" in text:
+            return "unit3"
+        if "unit4" in text or "u4" in text:
+            return "unit4"
+    return "unit4"
+
+
+def _mock_marks(node: Any, key: str = "") -> list[tuple[str, float]]:
+    """Find per-activity totals anywhere in a mock's feedback, as scores out of 10."""
+    ids = {"u4-code": "code", **{f"u4-{a}": a for a in ACTIVITIES}, **{a: a for a in ACTIVITIES}}
+    if isinstance(node, list):
+        return [hit for item in node for hit in _mock_marks(item)]
+    if not isinstance(node, dict):
+        return []
+    name = next((str(node[k]) for k in ("activity_id", "activity", "id") if str(node.get(k)) in ids), key)
+    mark = node.get("mark", node.get("marks"))
+    if name in ids and isinstance(mark, (int, float)):
+        top = node.get("max") or ACTIVITIES[ids[name]][1]
+        if isinstance(top, (int, float)) and top > 0:
+            return [(ids[name], max(0.0, min(10.0, mark / top * 10)))]
+    return [hit for k, v in node.items() for hit in _mock_marks(v, str(k))]
+
+
+def _history(conn: sqlite3.Connection) -> tuple[list[tuple[str, str, float]], list[tuple[str, str]]]:
+    """Scored evidence as (day, activity, score/10) and mocks as (day, unit), oldest first."""
+    scores: list[tuple[str, str, float]] = []
+    mocks: list[tuple[str, str]] = []
+    for r in conn.execute("SELECT tool, scenario_id, score, payload, feedback, created_at FROM attempts ORDER BY created_at, id"):
+        day = local_date(r["created_at"])
+        if r["tool"] == "mock":
+            feedback = _json(r["feedback"])
+            mocks.append((day, mock_unit(r["scenario_id"], _json(r["payload"]), feedback)))
+            scores.extend((day, a, s) for a, s in _mock_marks(feedback))
+            continue
+        activity = r["scenario_id"] if r["tool"] == "u3" else TOOL_ACTIVITY.get(r["tool"])
+        if activity in ACTIVITIES:
+            scores.append((day, activity, float(r["score"])))
+    return scores, mocks
+
+
+def _evidence(activity: str, day: date, scores: list, marks: dict) -> tuple[float, float | None, str]:
+    """Mastery (0-1), last score out of 10 and the reason to show, from work before `day`."""
+    unit, top, _, key, _ = ACTIVITIES[activity]
+    recent = [(d, s) for d, a, s in scores if a == activity and d < day.isoformat()][-3:][::-1]
+    if recent:
+        weights = [0.6 ** i * 0.97 ** (day - date.fromisoformat(d)).days for i, (d, _) in enumerate(recent)]
+        mean = sum(w * s for w, (_, s) in zip(weights, recent)) / sum(weights) / 10
+        # A lone old result counts for less: drift back towards the neutral guess.
+        trust = max(0.6, 1 - (day - date.fromisoformat(recent[0][0])).days / 100)
+        last = recent[0][1]
+        return PRIOR + (mean - PRIOR) * trust, last, f"Last score {last:g}/10"
+    mark = marks.get((unit, key))
+    if mark is not None:
+        whole = next(f["max"] for f in MARK_FIELDS[unit] if f["key"] == key)
+        label = {"part_a": "Part A", "part_b": "Part B"}.get(key, "This activity")
+        return max(0.0, min(1.0, mark / whole)), None, f"{label} marked {mark:g}/{whole} so far"
+    return PRIOR, None, f"Worth {top} marks and not tried yet"
+
+
+def _calendar(sessions: list[dict[str, Any]]) -> dict[str, tuple[date, date]]:
+    out: dict[str, tuple[date, date]] = {}
+    for s in sessions:
+        d = date.fromisoformat(s["date"])
+        first, last = out.get(s["unit_id"], (d, d))
+        out[s["unit_id"]] = (min(first, d), max(last, d))
+    return out
+
+
+def _phase(cal: dict[str, tuple[date, date]], day: date) -> tuple[str, str]:
+    u4, u3 = cal.get("unit4"), cal.get("unit3")
+    if not cal or (u4 and day < u4[0]):
+        return "pre", "Unit 4 first · Unit 3 alongside"
+    if u4 and day <= u4[1]:
+        return "u4_exam", "Unit 4 exam week"
+    if u3 and day < u3[0]:
+        return "u3_focus", "Unit 3 sprint"
+    if u3 and day <= u3[1]:
+        return "u3_exam", "Unit 3 exam week"
+    return "post", "Assessments complete"
+
+
+def _unit4_share(cal: dict[str, tuple[date, date]], day: date) -> float:
+    u4 = cal.get("unit4")
+    if not cal:
+        return 0.7
+    if not u4 or day > u4[1]:
+        return 0.0
+    left = (u4[0] - day).days
+    return 1.0 if left <= 3 else {4: 0.9, 5: 0.8}.get(left, 0.7)
+
+
+def _select(day: date, cap: int, cal: dict, scores: list, mocks: list, marks: dict, previous: set[str], used: dict[str, int]) -> list[dict[str, Any]]:
+    """Today's drills and mock, without the recall task."""
+    phase = _phase(cal, day)[0]
+    if phase == "post":
+        return []
+    light = phase in ("u4_exam", "u3_exam") or any(day + timedelta(days=1) in (first, last) for first, last in cal.values())
+    share4 = _unit4_share(cal, day)
+    if light:
+        upcoming = sorted((first, unit) for unit, (first, last) in cal.items() if last >= day)
+        share4 = 1.0 if upcoming[0][1] == "unit4" else 0.0
+    shares = {u: s for u, s in (("unit4", share4), ("unit3", 1 - share4)) if s > 0}
+
+    pool: list[dict[str, Any]] = []
+    for activity, (unit, top, minutes, _, name) in ACTIVITIES.items():
+        if unit not in shares:
+            continue
+        mastery, last, why = _evidence(activity, day, scores, marks)
+        pool.append({"activity": activity, "unit": unit, "minutes": minutes, "why": why, "name": name,
+                     "value": top * (1 - mastery) / minutes, "spaced": activity not in previous or (last is not None and last < 5)})
+    pool.sort(key=lambda c: -c["value"])
+    fresh = [c for c in pool if c["spaced"]] or pool
+
+    budget = cap - RECALL_MINUTES
+    mock = None
+    if not light:
+        for unit in shares:
+            first = cal.get(unit, (None, None))[0]
+            if first and (first - day).days <= 2:
+                continue
+            sat = [d for d, u in mocks if u == unit and d < day.isoformat()]
+            gap = (day - date.fromisoformat(sat[-1])).days if sat else None
+            full = cap >= 120 and (gap is None or gap >= 7)
+            if not full and (sat or cap < 30):
+                continue
+            minutes = min(180 if unit == "unit3" and cap >= 185 else 120, budget) if full else min(40, budget - 10)
+            why = "No full mock in the last week" if sat else "You have not sat a mock yet"
+            mock = {"activity": f"mock-{unit}", "unit": unit, "minutes": minutes, "why": why,
+                    "title": f"{'Mock' if full else 'Short mock'}: {UNIT_NAMES[unit]}", "route": f"/mock?unit={unit}{'' if full else '&short=1'}"}
+            budget -= minutes
+            break
+
+    picked: list[dict[str, Any]] = []
+    spent = {u: 0.0 for u in shares}
+    if mock:
+        spent[mock["unit"]] += mock["minutes"]
+    left = budget
+    while left >= 10 and fresh:
+        unit = min(shares, key=lambda u: spent[u] / shares[u])
+        choice = next((c for c in fresh if c["unit"] == unit), fresh[0])
+        fresh.remove(choice)
+        minutes = min(choice["minutes"], left)
+        if light:
+            minutes = min(15, left)
+        elif not picked and not mock and left >= 20:
+            minutes = min(minutes, left - 10)  # leave room for a second activity
+        picked.append({**choice, "minutes": minutes})
+        spent[choice["unit"]] += minutes
+        left -= minutes
+        if light:
+            break
+
+    for task in picked:
+        activity = task["activity"]
+        ids = SCENARIOS.get(activity)
+        if ids:
+            tab = "python" if activity == "code" else activity
+            route = f"/practice?tab={tab}&scenario={ids[used.get(activity, 0) % len(ids)]}"
+        elif activity in ("pseudocode", "testing", "evaluation"):
+            route = f"/practice?tab=writing&task={activity}"
+        elif activity == "u3-plans" and used.get(activity, 0) % 2 == 0:
+            route = "/practice?tab=costing"
+        else:
+            route = f"/practice?tab=unit3&task={activity}"
+        task.update(route=route, title=f"{task['name']}: {'short drill' if light else 'practice'}")
+        if light:
+            task["why"] = "One short drill before your exam"
+    return picked + ([mock] if mock else [])
+
+
+def _recall_count(conn: sqlite3.Connection, unit: str, today: str) -> int:
+    """Cards new or due today. Cards rated today still count, so the task stays put."""
+    reviews = {r["card_id"]: r for r in conn.execute("SELECT card_id, due, updated_at FROM flashcard_reviews")}
+    n = 0
+    for card in get_content(conn, "flashcards"):
+        r = reviews.get(card["id"])
+        if card.get("unit_id") == unit and (not r or local_date(r["due"]) <= today or local_date(r["updated_at"]) == today):
+            n += 1
+    return n
+
+
+def _done_today(conn: sqlite3.Connection, today: str) -> set[str]:
+    """Routes that a saved attempt today has finished, so a read never has to write."""
+    done: set[str] = set()
+    for r in conn.execute("SELECT tool, scenario_id, payload, feedback, created_at FROM attempts WHERE tool IN ('pseudocode','testing','evaluation','costing','mock')"):
+        if local_date(r["created_at"]) != today:
+            continue
+        feedback = _json(r["feedback"])
+        if r["tool"] == "mock":
+            if not (isinstance(feedback, dict) and feedback.get("status") == "running"):
+                done.add(f"/mock?unit={mock_unit(r['scenario_id'], _json(r['payload']), feedback)}")
+        elif r["tool"] == "costing":
+            done.add("/practice?tab=costing")
+        else:
+            done.add(f"/practice?tab=writing&task={r['tool']}")
+    return done
 
 
 def build_plan(conn: sqlite3.Connection, now: datetime | None = None) -> dict[str, Any]:
     now = now or datetime.now()
-    today = now.strftime("%Y-%m-%d")
-    phase, phase_label = _phase(conn, now)
+    day = now.date()
+    today = day.isoformat()
+    cal = _calendar(exam_sessions(conn))
+    phase, phase_label = _phase(cal, day)
     paused = _paused(conn, today)
-    daily_cap = int(get_setting(conn, "daily_minutes", 60) or 60)
-    daily_cap = max(15, min(60, daily_cap))
-    day_index = (now.date() - date(2026, 12, 19)).days
-    day_index = max(0, day_index)
+    cap = max(15, min(240, int(get_setting(conn, "daily_minutes", 60) or 60)))
     tasks: list[dict[str, Any]] = []
 
     def add(slot: str, title: str, unit_id: str, minutes: int, route: str, detail: str, kind: str, ref: str) -> None:
@@ -180,63 +400,62 @@ def build_plan(conn: sqlite3.Connection, now: datetime | None = None) -> dict[st
         })
 
     if paused:
-        tasks = []
-    elif phase == "pre":
-        u4_lesson = U4_LESSON_ROTATION[day_index % len(U4_LESSON_ROTATION)]
-        u4_prac = U4_PRACTICE_ROTATION[day_index % len(U4_PRACTICE_ROTATION)]
-        u3_lesson = U3_LESSON_ROTATION[day_index % len(U3_LESSON_ROTATION)]
-        u3_prac = U3_PRACTICE_ROTATION[day_index % len(U3_PRACTICE_ROTATION)]
-        add("u4-learn", f"Learn: {_lesson_title(conn, u4_lesson)}", "unit4", 8, f"/learn/{u4_lesson}", "One short module, then its quick checks.", "learn", u4_lesson)
-        add("u4-practice", f"Practice: {u4_prac['title']}", "unit4", min(20, u4_prac["minutes"]), u4_prac["route"], u4_prac["detail"], "practice", u4_prac["route"])
-        add("u4-recall", "Recall: 6 Unit 4 flashcards" if day_index % 2 == 0 else "Examiner traps: Unit 4", "unit4", 5, "/practice?tab=flashcards&unit=unit4" if day_index % 2 == 0 else "/practice?tab=traps&unit=unit4", "Short active recall — no notes.", "recall", f"u4-{day_index % 2}")
-        add("u3-learn", f"Relearn: {_lesson_title(conn, u3_lesson)}", "unit3", 12, f"/learn/{u3_lesson}", "Scenario-first explanations, not long reading.", "learn", u3_lesson)
-        add("u3-practice", u3_prac["title"], "unit3", min(10, u3_prac["minutes"]), u3_prac["route"], u3_prac["detail"], "practice", u3_prac["route"])
-    elif phase == "u4_exam":
-        u4_lesson = ["u4-flowchart-logic", "u4-testplans", "u4-evaluation", "u4-testing", "u4-flowchart-symbols"][day_index % 5]
-        add("u4-recap", f"Quick recap: {_lesson_title(conn, u4_lesson)}", "unit4", 8, f"/learn/{u4_lesson}", "Skim the cards and do the quick checks.", "learn", u4_lesson)
-        add("u4-drill", "Flowchart or test plan spot-check", "unit4", 15, "/practice?tab=flowchart&scenario=solar-quote", "Rehearse the exact checks before your next session.", "practice", "exam-flow")
-        add("u4-recall", "Exam-day recall: 5 cards", "unit4", 5, "/practice?tab=flashcards&unit=unit4", "Confidence builder only — no cramming.", "recall", "exam-cards")
-    elif phase == "u3_focus":
-        u3_lesson = U3_LESSON_ROTATION[day_index % len(U3_LESSON_ROTATION)]
-        u3_task = ["u3-pid", "u3-plans", "u3-checkpoint", "u3-email"][day_index % 4]
-        u3_task_names = {"u3-pid": "PID workspace", "u3-plans": "Gantt & cost workspace", "u3-checkpoint": "Checkpoint report workspace", "u3-email": "Sponsor email workspace"}
-        add("u3-learn", f"Relearn: {_lesson_title(conn, u3_lesson)}", "unit3", 15, f"/learn/{u3_lesson}", "Exam-week reminder of the marks examiners look for.", "learn", u3_lesson)
-        add("u3-workspace", f"{u3_task_names[u3_task]} — Check my work", "unit3", 25, f"/practice?tab=unit3&task={u3_task}", "Draft under timed conditions, then use Check my work.", "practice", u3_task)
-        add("u3-recall", "Unit 3 traps", "unit3", 10, "/practice?tab=traps&unit=unit3", "Examiner-report warnings as quick questions.", "recall", "u3-traps")
-    elif phase == "u3_exam":
-        add("u3-recap", "5-minute Unit 3 recap", "unit3", 5, "/learn/u3-mission", "Exam-day calm: only the structure and top traps.", "learn", "u3-mission")
-        add("u3-recall", "Unit 3 flashcards", "unit3", 5, "/practice?tab=flashcards&unit=unit3", "Light recall only.", "recall", "u3-cards")
+        pass
+    elif phase == "post":
+        add("review", "Review your completed Units 3 & 4 work", "unit4", 10, "/grades", "Look back at what you achieved", "learn", "post")
     else:
-        add("review", "Review your completed Units 3 & 4 work", "unit4", 10, "/grades", "Look back at what you achieved.", "learn", "post")
+        scores, mocks = _history(conn)
+        marks = {(r["unit_id"], r["key"]): r["value"] for r in conn.execute("SELECT unit_id, key, value FROM unit_marks")}
+        previous: set[str] = set()
+        used: dict[str, int] = {}
+        step = min(ANCHOR, day)
+        while True:
+            picks = [] if step < day and _paused(conn, step.isoformat()) else _select(step, cap, cal, scores, mocks, marks, previous, used)
+            if step >= day:
+                break
+            previous = {p["activity"] for p in picks}
+            for a in previous:
+                used[a] = used.get(a, 0) + 1
+            step += timedelta(days=1)
 
-    # Enforce daily cap (round down from highest-minute tasks if needed)
-    while tasks and sum(t["minutes"] for t in tasks) > daily_cap:
-        if len(tasks) == 1:
-            tasks[0]["minutes"] = daily_cap
-            break
-        tasks.pop()
+        recall_unit = "unit4" if _unit4_share(cal, day) > 0 else "unit3"
+        cards = min(6, _recall_count(conn, recall_unit, today))
+        if cards:
+            add(f"{recall_unit[0]}{recall_unit[-1]}-recall", f"Recall: {cards} {UNIT_NAMES[recall_unit]} flashcards", recall_unit, RECALL_MINUTES,
+                f"/practice?tab=flashcards&unit={recall_unit}", "Quick recall of cards that are due", "recall", "cards")
+        for p in picks:
+            prefix = "u4" if p["unit"] == "unit4" else "u3"
+            slot = f"{prefix}-{'mock' if p['route'].startswith('/mock') else 'practice'}"
+            add(slot, p["title"], p["unit"], p["minutes"], p["route"], p["why"], "practice", p["route"])
 
-    done_rows = conn.execute("SELECT task_key FROM plan_completions WHERE date=?", (today,)).fetchall()
-    done_keys = {r["task_key"] for r in done_rows}
+    done_keys = {r["task_key"] for r in conn.execute("SELECT task_key FROM plan_completions WHERE date=?", (today,))}
+    done_routes = _done_today(conn, today)
     for t in tasks:
-        t["done"] = t["key"] in done_keys
+        t["done"] = t["key"] in done_keys or t["route"].removesuffix("&short=1") in done_routes
         t["date"] = today
 
     total_minutes = sum(t["minutes"] for t in tasks)
-    done_minutes = sum(t["minutes"] for t in tasks if t["done"])
+    work = [t for t in tasks if t["kind"] == "practice"] or tasks
+    u4_pct = round(100 * sum(t["minutes"] for t in work if t["unit_id"] == "unit4") / (sum(t["minutes"] for t in work) or 1))
+    if paused:
+        split = "Paused"
+    elif phase == "post":
+        split = "Review"
+    else:
+        split = "100% Unit 4" if u4_pct == 100 else "100% Unit 3" if u4_pct == 0 else f"{u4_pct}% Unit 4 · {100 - u4_pct}% Unit 3"
     return {
         "date": today,
         "phase": phase,
         "phase_label": phase_label,
         "paused": paused,
-        "daily_cap": daily_cap,
+        "daily_cap": cap,
         "tasks": tasks,
         "total_minutes": total_minutes,
-        "done_minutes": done_minutes,
+        "done_minutes": sum(t["minutes"] for t in tasks if t["done"]),
         "completed_count": sum(1 for t in tasks if t["done"]),
         "task_count": len(tasks),
         "all_done": bool(tasks) and all(t["done"] for t in tasks),
-        "split_label": "60% Unit 4 · 40% Unit 3" if phase == "pre" else ("100% Unit 4" if phase in ("u4_exam",) else ("100% Unit 3" if phase in ("u3_focus", "u3_exam") else "Review")),
+        "split_label": split,
     }
 
 

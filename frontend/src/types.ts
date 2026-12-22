@@ -64,6 +64,7 @@ export interface GradeFeedback {
   summary: string
   test_results?: { name: string; passed: boolean; problems: string[] }[]
   attempt?: { id: number; created_at: string }
+  marked?: import('./exam/Marks').Marked
 }
 
 export interface ArchiveEntry {

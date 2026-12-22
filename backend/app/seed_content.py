@@ -846,6 +846,15 @@ EXAMINER_INSIGHTS = [
 # FLOWCHART SCENARIOS
 # ---------------------------------------------------------------------------
 
+# Permanent non-solar lab scenarios, built from the past-paper templates: id part -> template.
+PAST_TOPICS = {
+    "currency": "currency-exchange",
+    "pizza": "pizza-calculator",
+    "property": "property-commission",
+    "lawn": "lawn-work",
+    "parcel": "parcel-calculator",
+}
+
 FLOW_SCENARIOS = [
     {
         "id": "solar-quote",
@@ -1193,12 +1202,12 @@ FLASHCARDS = [
     {"id": "f1", "unit_id": "unit4", "front": "Which BCS symbol is a parallelogram?", "back": "Input / Output.", "tag": "Flowcharts"},
     {"id": "f2", "unit_id": "unit4", "tag": "Flowcharts", "front": "What must every decision diamond have?", "back": "Two exits, labelled Yes and No, both leading somewhere valid."},
     {"id": "f3", "unit_id": "unit4", "tag": "Flowcharts", "front": "How should an invalid input be handled in a flowchart?", "back": "Output an error and loop back to the matching input — never end the program or leave a dead end."},
-    {"id": "f4", "unit_id": "unit4", "tag": "Flowcharts", "front": "What are the valid roof length and width limits in the solar scenario?", "back": "Length 5–15 m inclusive; width 3–5 m inclusive."},
-    {"id": "f5", "unit_id": "unit4", "tag": "Flowcharts", "front": "Solar bands: panels, max power and install fee for each area band?", "back": "15–21: 8 panels, 3 kW, £2,300 · 22–29: 12, 4.5 kW, £2,300 · 30–39: 16, 6.4 kW, £4,200 · 40+: 20, 8 kW, £4,200."},
-    {"id": "f6", "unit_id": "unit4", "tag": "Flowcharts", "front": "Solar quote formula?", "back": "£195 × panels + £1,200 inverter + installation fee."},
+    {"id": "f-boundary", "unit_id": "unit4", "tag": "Flowcharts", "front": "A valid range is 10 to 50. Which values test its boundaries?", "back": "10 and 50 accepted; 9 and 51 rejected."},
+    {"id": "f-lookup", "unit_id": "unit4", "tag": "Pseudocode", "front": "How do you turn a banded lookup table into code?", "back": "One IF / ELSE IF chain, checking each boundary once."},
+    {"id": "f-validation", "unit_id": "unit4", "tag": "Flowcharts", "front": "What should validation check besides range?", "back": "Data type, empty input, format and allowed choices."},
     {"id": "f7", "unit_id": "unit4", "tag": "Test plans", "front": "Define normal, abnormal and extreme test data.", "back": "Normal = typical valid. Abnormal = should be rejected. Extreme = valid data on the boundary (e.g. 5, 15, 3, 5)."},
     {"id": "f8", "unit_id": "unit4", "tag": "Test plans", "front": "What makes an expected result Band 3?", "back": "Specific and accurate — exact values, panel counts, power, totals or messages based on the test data."},
-    {"id": "f9", "unit_id": "unit4", "tag": "Test plans", "front": "What are the four band totals to test?", "back": "£5,060 (8 panels) · £5,840 (12) · £8,520 (16) · £9,300 (20)."},
+    {"id": "f-worked", "unit_id": "unit4", "tag": "Test plans", "front": "How do you test a finished calculation?", "back": "Choose inputs, work the answer by hand, state the exact output."},
     {"id": "f10", "unit_id": "unit4", "tag": "Python", "front": "Why use if / elif instead of separate if statements for the bands?", "back": "Only one band can execute, preventing duplicate quotes when conditions overlap."},
     {"id": "f11", "unit_id": "unit4", "tag": "Python", "front": "How do you stop float(input()) crashing on 'abc'?", "back": "Put it in try/except ValueError and re-prompt inside the loop."},
     {"id": "f12", "unit_id": "unit4", "tag": "Python", "front": "Why open quotation.txt in 'a' mode?", "back": "Append mode adds new quotes without overwriting earlier ones."},

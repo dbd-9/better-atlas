@@ -151,17 +151,17 @@ export default function Settings() {
 
           <section className="card card-pad">
             <div className="card-header">
-              <div><h2 className="card-title"><Clock /> Daily study limit</h2><div className="card-sub">Hard-capped at 60 minutes. Short focused blocks beat long cramming.</div></div>
+              <div><h2 className="card-title"><Clock /> Daily study limit</h2><div className="card-sub">From 15 minutes to 4 hours. A full mock needs 2 hours.</div></div>
               <span className="badge unit4">{minutes} min / day</span>
             </div>
             <div className="settings-slider-row">
-              <input type="range" min={15} max={60} step={5} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} />
+              <input type="range" min={15} max={240} step={5} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} />
               <div className="settings-presets">
-                {[30, 45, 60].map((m) => <button key={m} className={cls('chip', minutes === m && 'active')} onClick={() => { setMinutes(m); savePlan(m) }}>{m} min</button>)}
+                {[30, 60, 120, 240].map((m) => <button key={m} className={cls('chip', minutes === m && 'active')} onClick={() => { setMinutes(m); savePlan(m) }}>{m} min</button>)}
               </div>
             </div>
             <div className="settings-slider-foot">
-              <span className="card-sub">Plan tasks are generated to fit inside this limit — never above one hour.</span>
+              <span className="card-sub">Today’s plan fits inside this limit.</span>
               <button className="btn btn-secondary btn-sm" onClick={() => savePlan()} disabled={savingPlan || minutes === data.daily_minutes}>{savingPlan ? <Loader2 className="spin" /> : <Save />} Save limit</button>
             </div>
             <div className="settings-pause-row">

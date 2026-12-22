@@ -16,6 +16,7 @@ import Grades from './pages/Grades'
 import Settings from './pages/Settings'
 import HoldMyHand from './pages/HoldMyHand'
 import Gambling from './pages/Gambling'
+import Mock from './pages/Mock'
 
 import { get } from './api'
 import { ErrorState, Spinner } from './components/ui'
@@ -70,6 +71,7 @@ export default function App() {
                 <Route path="/holdmyhand" element={<HoldMyHand />} />
                 <Route path="/grades" element={<Grades />} />
                 <Route path="/gambling" element={<Gambling />} />
+                <Route path="/mock" element={<Mock />} />
                 <Route path="/arcade" element={<Navigate to="/gambling" replace />} />
                 <Route path="/settings" element={<Settings />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
