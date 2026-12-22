@@ -139,3 +139,39 @@ def test_selecting_a_subscription_provider_needs_no_key(fresh, monkeypatch):
     assert ai.ai_configured()
     result = fresh.post("/api/settings/ai/test").json()
     assert result["ok"] and result["model_label"].startswith("Codex")
+
+
+def test_model_lists_and_groups(fresh, monkeypatch):
+    info = fresh.get("/api/health").json()["ai"]
+    groups = {g["id"] for g in info["groups"]}
+    assert all(p["group"] in groups and p["method"] for p in info["providers"])
+    claude = fresh.get("/api/settings/ai/models", params={"provider": "claude-cli"}).json()["models"]
+    assert [m["id"] for m in claude] == ["default", "fable", "opus", "sonnet", "haiku"]
+    assert fresh.get("/api/settings/ai/models", params={"provider": "nope"}).status_code == 404
+
+    # Live catalogues: Codex JSON and OpenCode provider/model lines; failures fall back to the built-in list.
+    monkeypatch.setattr(local_cli, "find_binary", lambda provider: "/bin/fake")
+    local_cli._MODEL_CACHE.clear()
+    monkeypatch.setattr(local_cli, "_run_quiet", lambda provider, argv: json.dumps({"models": [
+        {"slug": "gpt-x", "display_name": "GPT-X", "visibility": "list"},
+        {"slug": "hidden", "display_name": "Hidden", "visibility": "hide"},
+    ]}) if provider == "codex-cli" else "google/gemini-x\nopencode/free-model\nnot a model line\n")
+    codex = local_cli.list_models("codex-cli")
+    assert [m["id"] for m in codex] == ["default", "gpt-x"] and codex[1]["label"] == "GPT-X"
+    oc = local_cli.list_models("opencode-cli")
+    assert {"id": "google/gemini-x", "label": "gemini-x", "group": "google"} in oc and len(oc) == 3
+
+    def broken(provider, argv):
+        raise local_cli.CLIError("no")
+    local_cli._MODEL_CACHE.clear()
+    monkeypatch.setattr(local_cli, "_run_quiet", broken)
+    assert [m["id"] for m in local_cli.list_models("codex-cli")] == ["default"]
+
+
+def test_effort_levels_follow_the_connection(fresh):
+    ok = fresh.put("/api/settings/ai", json={"mode": "online", "provider": "claude-cli", "model": "opus", "effort": "xhigh", "base_url": ""})
+    assert ok.status_code == 200 and ok.json()["ai"]["effort"] == "xhigh"
+    bad = fresh.put("/api/settings/ai", json={"mode": "online", "provider": "codex-cli", "model": "default", "effort": "max", "base_url": ""})
+    assert bad.status_code == 400
+    api = fresh.put("/api/settings/ai", json={"mode": "online", "provider": "deepseek", "model": "deepseek-flash", "effort": "medium"})
+    assert api.status_code == 400  # API presets keep their own levels

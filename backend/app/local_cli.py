@@ -23,6 +23,7 @@ import shutil
 import signal
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 from typing import Any
 
@@ -31,44 +32,54 @@ from . import config
 RUN_TIMEOUT_SECONDS = 240
 DEFAULT_MODEL = "default"
 
+ALL_EFFORTS = ["default", "low", "medium", "high", "xhigh", "max"]
+
 CLI_PROVIDERS: dict[str, dict[str, Any]] = {
     "codex-cli": {
         "label": "Codex · ChatGPT plan",
+        "group": "openai", "method": "ChatGPT plan (Codex app)",
         "binary": "codex",
         "models": [DEFAULT_MODEL],
-        "efforts": True,
+        "efforts": ["default", "low", "medium", "high", "xhigh"],
         "install": "npm install -g @openai/codex",
         "login": "codex login",
         "account": "ChatGPT",
     },
     "claude-cli": {
         "label": "Claude Code · Claude plan",
+        "group": "anthropic", "method": "Claude plan (Claude Code)",
         "binary": "claude",
-        "models": [DEFAULT_MODEL, "sonnet", "opus", "haiku"],
-        "efforts": True,
+        "models": [DEFAULT_MODEL, "fable", "opus", "sonnet", "haiku"],
+        "model_labels": {"fable": "Fable (most capable)", "opus": "Opus", "sonnet": "Sonnet", "haiku": "Haiku (fastest)"},
+        "efforts": ALL_EFFORTS,
         "install": "curl -fsSL https://claude.ai/install.sh | bash",
         "login": "claude  (then type /login)",
         "account": "Claude",
     },
     "opencode-cli": {
         "label": "OpenCode · your OpenCode sign-ins",
+        "group": "opencode", "method": "Your OpenCode sign-ins (OpenCode app)",
         "binary": "opencode",
         "models": [DEFAULT_MODEL],
-        "efforts": False,
+        "efforts": ["default"],
         "install": "curl -fsSL https://opencode.ai/install | bash",
         "login": "opencode auth login",
         "account": "OpenCode",
     },
     "antigravity-cli": {
         "label": "Antigravity · Google plan",
+        "group": "google", "method": "Google AI plan (Antigravity)",
         "binary": "agy",
         "models": [DEFAULT_MODEL],
-        "efforts": True,
+        "efforts": ALL_EFFORTS,
         "install": "curl -fsSL https://antigravity.google/cli/install.sh | bash",
         "login": "agy login",
         "account": "Google",
     },
 }
+MODEL_LIST_TIMEOUT = 20
+MODEL_CACHE_SECONDS = 300
+_MODEL_CACHE: dict[str, tuple[float, list[dict[str, str]]]] = {}
 
 # Where installers put these tools when the server's PATH does not include them.
 _EXTRA_DIRS = ("~/.local/bin", "~/.opencode/bin", "~/.bun/bin", "~/.npm-global/bin", "~/bin",
@@ -138,11 +149,71 @@ def _with_instructions(system: str, conversation: str) -> str:
 
 
 def _effort(effort: str, provider: str) -> str | None:
-    if effort == "default" or not CLI_PROVIDERS[provider]["efforts"]:
+    if provider == "codex-cli" and effort == "max":
+        effort = "xhigh"  # Codex's highest level
+    if effort == "default" or effort not in CLI_PROVIDERS[provider]["efforts"]:
         return None
-    if provider == "codex-cli":
-        return {"low": "low", "high": "high", "max": "xhigh"}.get(effort)
-    return {"low": "low", "high": "high", "max": "max"}.get(effort)
+    return effort
+
+
+def _static_models(provider: str) -> list[dict[str, str]]:
+    spec = CLI_PROVIDERS[provider]
+    labels = spec.get("model_labels", {})
+    return [{"id": m, "label": "Plan default" if m == DEFAULT_MODEL else labels.get(m, m)} for m in spec["models"]]
+
+
+def _run_quiet(provider: str, argv: list[str]) -> str:
+    env = dict(os.environ)
+    for name in _STRIP_ENV.get(provider, ()):
+        env.pop(name, None)
+    env["NO_COLOR"] = "1"
+    with tempfile.TemporaryDirectory(prefix="atlas_cli_") as workdir:
+        done = subprocess.run(argv, cwd=workdir, env=env, capture_output=True, text=True, encoding="utf-8",
+                              errors="replace", timeout=MODEL_LIST_TIMEOUT, stdin=subprocess.DEVNULL)
+    if done.returncode != 0:
+        raise CLIError(f"{argv[0]} could not list models")
+    return done.stdout
+
+
+_SLUG = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/@+-]*$")
+
+
+def list_models(provider: str) -> list[dict[str, str]]:
+    """Models the installed tool offers, newest catalogue first; falls back to the built-in list.
+
+    Each entry is {"id", "label"} plus "group" when the tool spans several providers (OpenCode).
+    """
+    models = _static_models(provider)
+    binary = find_binary(provider)
+    if not binary or provider == "claude-cli":  # Claude Code takes aliases that always track the latest models
+        return models
+    cached = _MODEL_CACHE.get(provider)
+    if cached and time.monotonic() - cached[0] < MODEL_CACHE_SECONDS:
+        return cached[1]
+    found: list[dict[str, str]] = []
+    try:
+        if provider == "codex-cli":
+            catalogue = json.loads(_run_quiet(provider, [binary, "debug", "models"]))
+            for item in catalogue.get("models", []):
+                if item.get("visibility") == "list" and item.get("slug"):
+                    found.append({"id": str(item["slug"]), "label": str(item.get("display_name") or item["slug"])})
+        elif provider == "opencode-cli":
+            for line in _run_quiet(provider, [binary, "models"]).splitlines():
+                slug = line.strip()
+                if "/" in slug and _SLUG.match(slug):
+                    group, name = slug.split("/", 1)
+                    found.append({"id": slug, "label": name, "group": group})
+        elif provider == "antigravity-cli":
+            for line in _run_quiet(provider, [binary, "models"]).splitlines():
+                parts = line.strip().split()
+                if parts and _SLUG.match(parts[0]) and any(ch.isdigit() for ch in parts[0]):
+                    found.append({"id": parts[0], "label": parts[0]})
+    except (CLIError, OSError, ValueError, subprocess.TimeoutExpired):
+        found = []
+    seen = {m["id"] for m in models}
+    models += [m for m in found if not (m["id"] in seen or seen.add(m["id"]))]
+    _MODEL_CACHE[provider] = (time.monotonic(), models)
+    return models
 
 
 def _command(provider: str, binary: str, model: str, effort: str, system: str, conversation: str,

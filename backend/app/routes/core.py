@@ -135,6 +135,14 @@ def put_ai_settings(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
         return {"saved": True, "ai": ai.ai_info()}
 
 
+@router.get("/api/settings/ai/models")
+def ai_models(provider: str) -> dict[str, Any]:
+    try:
+        return {"provider": provider, "models": ai.list_models(provider)}
+    except ValueError as exc:
+        raise HTTPException(404, str(exc))
+
+
 @router.post("/api/settings/ai/test")
 def test_ai_settings() -> dict[str, Any]:
     try:

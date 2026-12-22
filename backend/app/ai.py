@@ -75,7 +75,7 @@ def _read_config(conn: sqlite3.Connection | None) -> dict[str, Any]:
     if mode not in MODE_OPTIONS:
         mode = "online"
     effort = read("effort", "default")
-    if effort not in EFFORT_OPTIONS:
+    if effort not in preset.get("efforts", EFFORT_OPTIONS):
         effort = "default"
     protocol = preset["protocol"]
     template: Any = {}
@@ -126,7 +126,7 @@ def save_config(conn: sqlite3.Connection, body: dict[str, Any]) -> None:
     changed = provider != current["provider"]
     mode = body.get("mode", current["mode"])
     effort = body.get("effort", "default" if changed else current["effort"])
-    if mode not in MODE_OPTIONS or effort not in EFFORT_OPTIONS:
+    if mode not in MODE_OPTIONS or effort not in preset.get("efforts", EFFORT_OPTIONS):
         raise ValueError("Invalid AI mode or reasoning effort")
     model = body.get("model", (preset["models"] or [""])[0] if changed else current["model"])
     if not isinstance(model, str) or not model.strip() or len(model) > 160 or any(ch.isspace() for ch in model.strip()):
@@ -185,6 +185,15 @@ def runtime_config() -> dict[str, Any]:
 
 def is_offline_mode() -> bool:
     return _RUNTIME["mode"] == "offline"
+
+
+def list_models(provider: str) -> list[dict[str, str]]:
+    """Model choices for a provider: the CLI's live catalogue for subscription tools, else the presets."""
+    if provider not in providers.PRESETS:
+        raise ValueError("Unknown AI provider")
+    if local_cli.is_cli_provider(provider):
+        return local_cli.list_models(provider)
+    return [{"id": m, "label": model_label(m)} for m in providers.PRESETS[provider]["models"]]
 
 
 def model_label(model_id: str) -> str:
@@ -424,7 +433,8 @@ def ai_info() -> dict[str, Any]:
         "model_label": model_label(cfg["model"]),
         "models": MODEL_PRESETS,
         "effort": cfg["effort"],
-        "efforts": EFFORT_OPTIONS,
+        "efforts": providers.PRESETS[cfg["provider"]].get("efforts", EFFORT_OPTIONS),
+        "groups": providers.GROUPS,
         "base_url": cfg["base_url"],
         "endpoint_kind": kind,
         "endpoint_presets": ENDPOINT_PRESETS,

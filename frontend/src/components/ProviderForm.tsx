@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Check, CircleAlert, Eye, EyeOff, Loader2, RefreshCw, Terminal, Trash2, Wifi, WifiOff } from 'lucide-react'
-import { post, put } from '../api'
+import { get, post, put } from '../api'
 import './provider.css'
 
+type ModelOption = { id: string; label: string; group?: string }
 type Provider = {
   id: string
   label: string
+  group: string
+  method: string
+  efforts: string[]
   url: string
   protocol: string
   models: string[]
@@ -26,6 +30,7 @@ export type AIInfo = {
   provider: string
   provider_label: string
   providers: Provider[]
+  groups: { id: string; label: string }[]
   protocol: string
   template: object | null
   template_example: object
@@ -51,6 +56,12 @@ type Props = {
   onBusy?: (busy: boolean) => void
 }
 type Field = 'key' | 'model' | 'url' | 'json' | null
+
+const EFFORT_LABELS: Record<string, string> = {
+  default: 'Model default', low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Extra high', max: 'Max',
+}
+const staticModels = (p: Provider): ModelOption[] =>
+  p.models.map(id => ({ id, label: id === 'default' ? 'Plan default' : id }))
 
 function draft(info: AIInfo) {
   return {
@@ -78,6 +89,8 @@ export default function ProviderForm({ initial, onSaved, onNext, onBusy }: Props
   const jsonRef = useRef<HTMLTextAreaElement>(null)
   const noticeRef = useRef<HTMLParagraphElement>(null)
   const provider = initial.providers.find(p => p.id === form.provider)!
+  const methods = initial.providers.filter(p => p.group === provider.group)
+  const [models, setModels] = useState<ModelOption[]>(() => staticModels(provider))
   const online = form.mode === 'online'
   const custom = form.provider === 'custom'
   const cli = !!provider.cli
@@ -95,6 +108,22 @@ export default function ProviderForm({ initial, onSaved, onNext, onBusy }: Props
   )
   const hasKey = sameAccount && initial.has_key
   const activeEndpoint = endpoints.find(e => e.url === form.base)
+
+  // Subscription tools list the models your plan offers; API providers use the built-in list.
+  useEffect(() => {
+    const current = initial.providers.find(p => p.id === form.provider)!
+    setModels(staticModels(current))
+    let live = true
+    get<{ models: ModelOption[] }>('/settings/ai/models?provider=' + encodeURIComponent(form.provider))
+      .then(res => {
+        if (!live || !res.models?.length) return
+        setModels(res.models)
+        // A saved model that the live list knows is a normal choice, not "Other model…".
+        setForm(f => f.provider === current.id && f.customModel && res.models.some(m => m.id === f.model) ? { ...f, customModel: false } : f)
+      })
+      .catch(() => {})
+    return () => { live = false }
+  }, [form.provider])
 
   // The top bar can switch mode while the learner is editing this form.
   useEffect(() => {
@@ -142,6 +171,10 @@ export default function ProviderForm({ initial, onSaved, onNext, onBusy }: Props
       customModel: !next.models.length, key: '', effort: 'default',
       template: JSON.stringify(initial.template_example, null, 2),
     })
+  }
+  const chooseGroup = (group: string) => {
+    const first = initial.providers.find(p => p.group === group)
+    if (first) choose(first.id)
   }
   const fail = (text: string, field: Field) => {
     setFieldError(field)
@@ -200,14 +233,17 @@ export default function ProviderForm({ initial, onSaved, onNext, onBusy }: Props
   const submit = (e: FormEvent) => { e.preventDefault(); void save('save') }
   const inlineError = (field: Exclude<Field, null>) => fieldError === field && notice?.error
     ? <span id={'provider-' + field + '-error'} className="provider-field-error" role="alert">{notice.text}</span> : null
+  const efforts = provider.efforts?.length ? provider.efforts : ['default']
   const effortSelect = (
     <label>Reasoning effort
-      <select value={form.effort} onChange={e => update({ effort: e.target.value })}>
-        <option value="default">Model default</option><option value="low">Low</option>
-        <option value="high">High</option><option value="max">Max</option>
+      <select value={efforts.includes(form.effort) ? form.effort : 'default'} onChange={e => update({ effort: e.target.value })}>
+        {efforts.map(e => <option value={e} key={e}>{EFFORT_LABELS[e] || e}</option>)}
       </select>
     </label>
   )
+  const modelGroups = Array.from(new Set(models.map(m => m.group).filter(Boolean))) as string[]
+  const modelOption = (m: ModelOption) => <option value={m.id} key={m.id}>{m.label}</option>
+  const effortInModelRow = efforts.length > 1 && !openCode && !custom
   return (
     <form id="atlas-provider" className="provider-form" onSubmit={submit}>
       <fieldset disabled={!!busy}>
@@ -220,20 +256,29 @@ export default function ProviderForm({ initial, onSaved, onNext, onBusy }: Props
         ) : <>
           <div className="provider-pair">
             <label>Provider
-              <select value={form.provider} onChange={e => choose(e.target.value)}>
-                {initial.providers.map(p => <option value={p.id} key={p.id}>{p.label}</option>)}
+              <select value={provider.group} onChange={e => chooseGroup(e.target.value)}>
+                {(initial.groups || []).map(g => <option value={g.id} key={g.id}>{g.label}</option>)}
               </select>
             </label>
-            {provider.models.length > 0 && <label>Model
+            <label>Connect with
+              <select value={form.provider} onChange={e => choose(e.target.value)} disabled={methods.length < 2}>
+                {methods.map(p => <option value={p.id} key={p.id}>{p.method}</option>)}
+              </select>
+            </label>
+          </div>
+          <div className="provider-pair">
+            {models.length > 0 && <label>Model
               <select value={form.customModel ? '' : form.model} onChange={e => {
                 const model = e.target.value
                 const billing = openCode && model.startsWith('gpt-') ? endpoints.find(e => e.id === 'api') : null
                 update({ model, customModel: !model, ...(billing ? { base: billing.url } : {}) })
               }}>
-                {provider.models.map(m => <option value={m} key={m}>{m === 'default' ? 'Plan default' : m}</option>)}
+                {models.filter(m => !m.group).map(modelOption)}
+                {modelGroups.map(g => <optgroup label={g} key={g}>{models.filter(m => m.group === g).map(modelOption)}</optgroup>)}
                 <option value="">Other model…</option>
               </select>
             </label>}
+            {effortInModelRow && effortSelect}
             {form.customModel && <label>Model ID
               <input ref={modelRef} value={form.model} autoComplete="off" autoCapitalize="none" spellCheck={false}
                 placeholder="Model name or ID" aria-invalid={fieldError === 'model' || undefined}
@@ -264,7 +309,6 @@ export default function ProviderForm({ initial, onSaved, onNext, onBusy }: Props
             </label>
             {form.protocol !== 'json' && effortSelect}
           </div>}
-          {(form.provider === 'openai' || (cli && form.provider !== 'opencode-cli')) && <div className="provider-pair">{effortSelect}</div>}
           {(custom || form.provider === 'ollama') && <label>{form.protocol === 'json' ? 'Exact endpoint URL' : 'Base URL'}
             <input ref={urlRef} type="url" value={form.base} placeholder="https://example.com/v1" spellCheck={false} autoCapitalize="none"
               aria-invalid={fieldError === 'url' || undefined}

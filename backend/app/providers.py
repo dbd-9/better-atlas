@@ -9,40 +9,59 @@ from urllib.parse import urlsplit
 from .config import OPENCODE_API_BASE_URL, OPENCODE_BASE_URL, OPENCODE_GO_BASE_URL, OPENCODE_MODEL
 from .local_cli import CLI_PROVIDERS
 
-# Subscription tools come first: they need no API key, only the official CLI signed in on this computer.
+API_EFFORTS = ["default", "low", "high", "max"]
+# Companies shown in the first dropdown, in order; each preset says how it connects ("method").
+GROUPS = [
+    {"id": "openai", "label": "OpenAI"},
+    {"id": "anthropic", "label": "Anthropic (Claude)"},
+    {"id": "google", "label": "Google"},
+    {"id": "opencode", "label": "OpenCode"},
+    {"id": "deepseek", "label": "DeepSeek"},
+    {"id": "zai", "label": "Z.ai (GLM)"},
+    {"id": "ollama", "label": "Ollama (on this computer)"},
+    {"id": "custom", "label": "Custom API"},
+]
+# Subscription tools come first in each group: they need no API key, only the official CLI signed in here.
 PRESETS = {
     **{
-        pid: {"label": spec["label"], "url": "", "protocol": "cli", "models": list(spec["models"]),
-              "key_optional": True, "cli": True}
+        pid: {"label": spec["label"], "group": spec["group"], "method": spec["method"], "url": "", "protocol": "cli",
+              "models": list(spec["models"]), "efforts": list(spec["efforts"]), "key_optional": True, "cli": True}
         for pid, spec in CLI_PROVIDERS.items()
     },
     "opencode": {
-        "label": "OpenCode", "url": OPENCODE_BASE_URL, "protocol": "auto",
+        "label": "OpenCode", "group": "opencode", "method": "OpenCode Go or API balance key",
+        "url": OPENCODE_BASE_URL, "protocol": "auto", "efforts": API_EFFORTS,
         "models": list(dict.fromkeys([OPENCODE_MODEL, "deepseek-v4.1-flash", "deepseek-v4.1-flash-fast",
                                       "glm-5.3", "gpt-5.3-codex", "gpt-6.2-sol"])),
     },
     "openai": {
-        "label": "OpenAI / Codex", "url": "https://api.openai.com/v1", "protocol": "responses",
+        "label": "OpenAI API", "group": "openai", "method": "API key (pay as you go)",
+        "url": "https://api.openai.com/v1", "protocol": "responses", "efforts": API_EFFORTS,
         "models": ["gpt-6-luna", "gpt-6.2-sol", "gpt-5.3-codex"],
     },
     "deepseek": {
-        "label": "DeepSeek", "url": "https://api.deepseek.com", "protocol": "chat",
+        "label": "DeepSeek", "group": "deepseek", "method": "API key",
+        "url": "https://api.deepseek.com", "protocol": "chat", "efforts": API_EFFORTS,
         "models": ["deepseek-flash", "deepseek-v4-pro"],
     },
     "zai": {
-        "label": "Z.ai / GLM", "url": "https://api.z.ai/api/paas/v4", "protocol": "chat",
+        "label": "Z.ai / GLM", "group": "zai", "method": "API key",
+        "url": "https://api.z.ai/api/paas/v4", "protocol": "chat", "efforts": API_EFFORTS,
         "models": ["glm-5.4", "glm-5.3"],
     },
     "gemini": {
-        "label": "Google Gemini", "url": "https://generativelanguage.googleapis.com/v1beta/openai",
-        "protocol": "chat", "models": ["gemini-helium"],
+        "label": "Google Gemini API", "group": "google", "method": "Gemini API key",
+        "url": "https://generativelanguage.googleapis.com/v1beta/openai",
+        "protocol": "chat", "efforts": API_EFFORTS, "models": ["gemini-helium"],
     },
     "ollama": {
-        "label": "Ollama (local)", "url": "http://localhost:11434/v1", "protocol": "chat",
+        "label": "Ollama (local)", "group": "ollama", "method": "Local server (no key)",
+        "url": "http://localhost:11434/v1", "protocol": "chat", "efforts": API_EFFORTS,
         "models": ["qwen3:8b", "gpt-oss:20b"], "key_optional": True,
     },
     "custom": {
-        "label": "Custom API", "url": "", "protocol": "chat", "models": [], "key_optional": True,
+        "label": "Custom API", "group": "custom", "method": "Any compatible API",
+        "url": "", "protocol": "chat", "efforts": API_EFFORTS, "models": [], "key_optional": True,
     },
 }
 OPENCODE_ENDPOINTS = {OPENCODE_API_BASE_URL, OPENCODE_GO_BASE_URL}
