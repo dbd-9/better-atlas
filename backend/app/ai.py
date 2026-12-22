@@ -12,7 +12,7 @@ from urllib.parse import parse_qs, unquote, urljoin, urlparse
 
 import httpx
 
-from . import providers
+from . import local_cli, providers
 
 from .config import (
     OPENCODE_API_BASE_URL,
@@ -102,6 +102,8 @@ def _read_config(conn: sqlite3.Connection | None) -> dict[str, Any]:
         base = preset["url"]
     key = read("api_key", "")
     key = key.strip() if isinstance(key, str) else ""
+    if local_cli.is_cli_provider(provider):
+        key = ""
     source = "settings" if key else "none"
     if not key and OPENCODE_API_KEY and providers.key_scope(provider, base) == providers.key_scope("opencode", OPENCODE_BASE_URL):
         key, source = OPENCODE_API_KEY, "env"
@@ -133,7 +135,11 @@ def save_config(conn: sqlite3.Connection, body: dict[str, Any]) -> None:
     if not isinstance(base, str):
         raise ValueError("Enter an endpoint URL.")
     base = base.strip().rstrip("/") or preset["url"]
-    providers.validate_endpoint(base)
+    cli = local_cli.is_cli_provider(provider)
+    if cli:
+        base = ""  # the CLI talks to its own service
+    else:
+        providers.validate_endpoint(base)
     if provider not in ("custom", "opencode", "ollama") and base != preset["url"]:
         raise ValueError("Choose Custom API to change the endpoint.")
     protocol = preset["protocol"]
@@ -152,7 +158,7 @@ def save_config(conn: sqlite3.Connection, body: dict[str, Any]) -> None:
     if not isinstance(key, str):
         raise ValueError("Invalid API key")
     key = key.strip()
-    if body.get("clear_key"):
+    if body.get("clear_key") or cli:
         set_setting(conn, "ai_api_key", "")
     elif key and "•" not in key:
         if len(key) > 1024 or not key.isascii() or not key.isprintable() or any(ch.isspace() for ch in key):
@@ -182,6 +188,8 @@ def is_offline_mode() -> bool:
 
 
 def model_label(model_id: str) -> str:
+    if model_id == local_cli.DEFAULT_MODEL:
+        return "the default model"
     for preset in MODEL_PRESETS:
         if preset["id"] == model_id:
             return preset["label"]
@@ -327,6 +335,9 @@ class AIError(Exception):
 
 
 def ai_configured() -> bool:
+    if local_cli.is_cli_provider(_RUNTIME["provider"]):
+        return (_RUNTIME["mode"] == "online" and config.LOCAL_CLI_ENABLED
+                and bool(local_cli.find_binary(_RUNTIME["provider"])))
     return _RUNTIME["mode"] == "online" and bool(
         _RUNTIME["api_key"] or providers.PRESETS[_RUNTIME["provider"]].get("key_optional")
     )
@@ -397,7 +408,10 @@ def ai_info() -> dict[str, Any]:
     return {
         "provider": cfg["provider"],
         "provider_label": providers.PRESETS[cfg["provider"]]["label"],
-        "providers": [{"id": key, **preset} for key, preset in providers.PRESETS.items()],
+        "providers": [
+            {"id": key, **preset, **({"cli_status": local_cli.status(key)} if preset.get("cli") else {})}
+            for key, preset in providers.PRESETS.items()
+        ],
         "protocol": cfg["protocol"], "template": cfg["template"] or None,
         "template_example": providers.JSON_EXAMPLE,
         "mode": cfg["mode"],
@@ -466,6 +480,13 @@ def chat_completion(messages: list[dict[str, str]], temperature: float = 0.2, ma
     _reset_last_meta()
     if _RUNTIME["mode"] == "offline":
         raise AIError("Atlas is in Offline mode — switch to Online in the top bar to use AI.")
+    if local_cli.is_cli_provider(_RUNTIME["provider"]):
+        try:
+            content = local_cli.complete(_RUNTIME["provider"], _RUNTIME["model"], _RUNTIME["effort"], messages)
+        except local_cli.CLIError as exc:
+            raise AIError(str(exc)) from exc
+        _LOCAL.last = {"reasoning": "", "base_url": "", "switched_base_url": ""}
+        return content
     if not ai_configured():
         raise AIError("No API key configured — add your provider’s API key in Settings → AI.")
     cfg = dict(_RUNTIME)
@@ -521,8 +542,11 @@ def test_connection() -> dict[str, Any]:
         )
         _RUNTIME["base_url"] = switched
     cfg = _RUNTIME
+    label = model_label(cfg["model"])
+    if local_cli.is_cli_provider(cfg["provider"]):
+        label = providers.PRESETS[cfg["provider"]]["label"] + ("" if cfg["model"] == local_cli.DEFAULT_MODEL else f" ({cfg['model']})")
     return {
-        "ok": True, "reply": reply[:80], "model": cfg["model"], "model_label": model_label(cfg["model"]),
+        "ok": True, "reply": reply[:80], "model": cfg["model"], "model_label": label,
         "effort": cfg["effort"], "base_url": used_base, "endpoint_kind": endpoint_kind(used_base),
         "switched_base_url": switched, "note": note,
     }

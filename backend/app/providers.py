@@ -7,8 +7,15 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from .config import OPENCODE_API_BASE_URL, OPENCODE_BASE_URL, OPENCODE_GO_BASE_URL, OPENCODE_MODEL
+from .local_cli import CLI_PROVIDERS
 
+# Subscription tools come first: they need no API key, only the official CLI signed in on this computer.
 PRESETS = {
+    **{
+        pid: {"label": spec["label"], "url": "", "protocol": "cli", "models": list(spec["models"]),
+              "key_optional": True, "cli": True}
+        for pid, spec in CLI_PROVIDERS.items()
+    },
     "opencode": {
         "label": "OpenCode", "url": OPENCODE_BASE_URL, "protocol": "auto",
         "models": list(dict.fromkeys([OPENCODE_MODEL, "deepseek-v4.1-flash", "deepseek-v4.1-flash-fast",

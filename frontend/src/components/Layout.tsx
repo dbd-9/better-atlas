@@ -152,7 +152,7 @@ export default function Layout() {
     }
   }
 
-  const modeLabel = !ai ? 'Mode' : ai.mode === 'offline' ? 'Offline' : ai.configured ? 'Online' : 'Online · no key'
+  const modeLabel = !ai ? 'Mode' : ai.mode === 'offline' ? 'Offline' : ai.configured ? 'Online' : ai.providers?.find(p => p.id === ai.provider)?.cli ? 'Online · set up' : 'Online · no key'
   const modeTitle = !ai ? 'AI mode'
     : ai.mode === 'offline' ? 'Offline mode is on — click to switch to Online (AI + web)'
       : ai.configured ? `Online · ${ai.model_label} · effort ${ai.effort}. Click for Offline mode.`

@@ -66,6 +66,9 @@ _BOUND_TO_LOOPBACK = ATLAS_HOST in ("127.0.0.1", "localhost", "::1") or ATLAS_HO
 # The Python lab runs learners' code as your user. Allow it by default only when nothing but this
 # machine can reach the server; set ATLAS_ALLOW_CODE_RUN=1 to opt in on a trusted network.
 CODE_RUN_ENABLED = _env_flag("ATLAS_ALLOW_CODE_RUN", _BOUND_TO_LOOPBACK)
+# Codex / Claude Code / OpenCode / Antigravity command-line tools use your own subscription login.
+# Like the Python lab, allow them only when nothing but this machine can reach Atlas.
+LOCAL_CLI_ENABLED = _env_flag("ATLAS_ALLOW_LOCAL_CLI", _BOUND_TO_LOOPBACK)
 # Tutor's last-resort fetch through the third-party r.jina.ai reader shares the URL with that service.
 JINA_READER_ENABLED = _env_flag("ATLAS_JINA_READER", False)
 

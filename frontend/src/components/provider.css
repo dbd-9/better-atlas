@@ -51,3 +51,13 @@
   .provider-pair { grid-template-columns: minmax(0,1fr); }
   .provider-form :is(button, input, select, textarea) { min-height: 44px; font-size: 1rem; }
 }
+.provider-cli {
+  display: flex; gap: 10px; align-items: flex-start; padding: 12px 13px; border-radius: 12px;
+  background: var(--orange-soft); font-size: .875rem; line-height: 1.5; overflow-wrap: anywhere;
+}
+.provider-cli.ready { background: var(--green-soft); }
+.provider-cli > svg { flex: none; margin-top: 3px; color: var(--orange); }
+.provider-cli.ready > svg { color: var(--green); }
+.provider-cli p { margin: 0; }
+.provider-cli code { font: .8rem/1.4 var(--font-mono); background: var(--surface-2); padding: 1px 5px; border-radius: 5px; }
+.provider-cli .provider-cli-note { margin-top: 6px; color: var(--text-2); font-size: .82rem; }

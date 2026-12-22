@@ -105,6 +105,29 @@ Model catalogs change; the starter lists are editable starting points, not avail
 - **Save and test** saves the selected provider and sends a short test prompt. The result appears in the same form. Your unsaved name, study limit and exam schedule stay in place.
 - AI providers receive the prompts and the document excerpts that Atlas includes for the chosen feature (Tutor sources, uncertain setup files when opted in, uploaded paper text for review analysis).
 
+### Use a subscription instead of an API key
+
+Four providers use the official command-line tool you're already signed into, so a ChatGPT, Claude, OpenCode or Google AI plan works without an API key:
+
+| Provider | Tool | Install | Sign in |
+|---|---|---|---|
+| **Codex · ChatGPT plan** | `codex` | `npm install -g @openai/codex` | `codex login` |
+| **Claude Code · Claude plan** | `claude` | `curl -fsSL https://claude.ai/install.sh \| bash` | `claude`, then `/login` |
+| **OpenCode · your OpenCode sign-ins** | `opencode` | `curl -fsSL https://opencode.ai/install \| bash` | `opencode auth login` |
+| **Antigravity · Google plan** | `agy` | `curl -fsSL https://antigravity.google/cli/install.sh \| bash` | `agy login` |
+
+Pick one in the setup assistant or **Settings → AI & mode** and press **Save and test**. Atlas looks for the tool on `PATH` and in the usual install folders (`~/.local/bin`, `~/.opencode/bin`, `/opt/homebrew/bin`, …). Model defaults to the plan's default; Claude Code also offers `sonnet`, `opus` and `haiku`, and **Other model…** takes any ID the tool accepts.
+
+How Atlas runs them (`backend/app/local_cli.py`):
+
+- Each answer is one non-interactive run in an empty temporary folder. Atlas never reads or copies the tool's credentials.
+- The agent's own tools are switched off, because prompts include text from uploaded files and web pages: Claude Code runs with `--tools ""` and no MCP servers; Codex with `--ignore-user-config` (no MCP servers) and a read-only sandbox that refuses approvals; OpenCode with a private `--standalone` server whose config disables every tool and denies every permission. Antigravity has no switch that removes all tools, so it runs in plan mode with its sandbox, where headless runs refuse anything that needs approval.
+- `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` / `GEMINI_API_KEY` are removed from the tool's environment so it uses your subscription rather than API billing.
+- Replies take a few seconds longer than a direct API call (roughly 3–8 s in testing).
+- Like the Python lab, this is off unless Atlas listens on loopback or `ATLAS_ALLOW_LOCAL_CLI=1` is set, so other devices can't spend your plan. Docker images don't include these tools.
+
+This is meant for your own use on your own computer; check each plan's terms if you want to share access.
+
 ### Custom API JSON format
 
 For **Custom API → Custom JSON**, Atlas sends exactly what you describe:

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Check, CircleAlert, Eye, EyeOff, Loader2, RefreshCw, Trash2, Wifi, WifiOff } from 'lucide-react'
+import { Check, CircleAlert, Eye, EyeOff, Loader2, RefreshCw, Terminal, Trash2, Wifi, WifiOff } from 'lucide-react'
 import { post, put } from '../api'
 import './provider.css'
 
@@ -10,6 +10,16 @@ type Provider = {
   protocol: string
   models: string[]
   key_optional?: boolean
+  cli?: boolean
+  cli_status?: {
+    installed: boolean
+    path: string
+    enabled: boolean
+    install: string
+    login: string
+    account: string
+    binary: string
+  }
 }
 export type AIInfo = {
   mode: 'offline' | 'online'
@@ -70,6 +80,8 @@ export default function ProviderForm({ initial, onSaved, onNext, onBusy }: Props
   const provider = initial.providers.find(p => p.id === form.provider)!
   const online = form.mode === 'online'
   const custom = form.provider === 'custom'
+  const cli = !!provider.cli
+  const cliStatus = provider.cli_status
   const openCode = form.provider === 'opencode'
   const endpoints = initial.endpoint_presets
   const official = (url: string) => url.startsWith('https://opencode.ai/') && endpoints.some(e => e.url === url)
@@ -154,7 +166,7 @@ export default function ProviderForm({ initial, onSaved, onNext, onBusy }: Props
         body = { clear_key: true }
       } else if (online) {
         if (!form.model.trim()) { fail('Enter the model ID your provider uses.', 'model'); return }
-        if (!form.base.trim()) { fail('Enter an endpoint URL.', 'url'); return }
+        if (!cli && !form.base.trim()) { fail('Enter an endpoint URL.', 'url'); return }
         if ((onNext || action === 'test') && !provider.key_optional && !hasKey && !form.key.trim()) {
           fail('Add an API key or choose Offline to continue without AI.', 'key')
           return
@@ -218,7 +230,7 @@ export default function ProviderForm({ initial, onSaved, onNext, onBusy }: Props
                 const billing = openCode && model.startsWith('gpt-') ? endpoints.find(e => e.id === 'api') : null
                 update({ model, customModel: !model, ...(billing ? { base: billing.url } : {}) })
               }}>
-                {provider.models.map(m => <option value={m} key={m}>{m}</option>)}
+                {provider.models.map(m => <option value={m} key={m}>{m === 'default' ? 'Plan default' : m}</option>)}
                 <option value="">Other model…</option>
               </select>
             </label>}
@@ -252,7 +264,7 @@ export default function ProviderForm({ initial, onSaved, onNext, onBusy }: Props
             </label>
             {form.protocol !== 'json' && effortSelect}
           </div>}
-          {form.provider === 'openai' && <div className="provider-pair">{effortSelect}</div>}
+          {(form.provider === 'openai' || (cli && form.provider !== 'opencode-cli')) && <div className="provider-pair">{effortSelect}</div>}
           {(custom || form.provider === 'ollama') && <label>{form.protocol === 'json' ? 'Exact endpoint URL' : 'Base URL'}
             <input ref={urlRef} type="url" value={form.base} placeholder="https://example.com/v1" spellCheck={false} autoCapitalize="none"
               aria-invalid={fieldError === 'url' || undefined}
@@ -271,6 +283,16 @@ export default function ProviderForm({ initial, onSaved, onNext, onBusy }: Props
             <p className="provider-note">Use $messages for chat or $prompt for plain text. Set response_path to the reply field. This template is visible in Settings. Keep secrets in the API key field.</p>
           </>}
           {custom && form.protocol !== 'json' && <p className="provider-note">Atlas adds {form.protocol === 'chat' ? '/chat/completions' : '/responses'} if missing.</p>}
+          {cli && cliStatus && <div className={'provider-cli' + (cliStatus.installed && cliStatus.enabled ? ' ready' : '')} role="status">
+            <Terminal size={16} />
+            <div>
+              {!cliStatus.enabled ? <p>Subscription tools are off because Atlas is reachable from other devices. Set <code>ATLAS_ALLOW_LOCAL_CLI=1</code> if every device on this network is yours.</p>
+                : cliStatus.installed ? <p>Uses your {cliStatus.account} sign-in through <code>{cliStatus.binary}</code> on this computer — no API key needed. Not signed in yet? Run <code>{cliStatus.login}</code> in a terminal, then press Save and test.</p>
+                : <p><code>{cliStatus.binary}</code> isn’t installed. In a terminal run <code>{cliStatus.install}</code>, then <code>{cliStatus.login}</code>, and press Save and test.</p>}
+              <p className="provider-cli-note">Atlas runs it with its tools switched off, in an empty folder. Your prompts and document excerpts go to {cliStatus.account}.</p>
+            </div>
+          </div>}
+          {!cli && <>
           <label>API key{provider.key_optional ? ' (optional)' : ''}
             <span className="provider-secret">
               <input ref={keyRef} type={show ? 'text' : 'password'} autoComplete="new-password" autoCapitalize="none" spellCheck={false}
@@ -287,6 +309,7 @@ export default function ProviderForm({ initial, onSaved, onNext, onBusy }: Props
           {keyNotice && <p className="provider-note" role="status">{keyNotice}</p>}
           {!sameAccount && initial.key_source === 'settings' && <p className="provider-note">Saving this endpoint replaces the previous saved key.</p>}
           <p className="provider-note">Keys are stored in the local Atlas database. Your provider receives prompts and the document excerpts used by AI features.</p>
+          </>}
         </>}
         <div className="provider-actions">
           {!onNext && <button className="btn btn-primary" type="submit">Save AI settings</button>}
