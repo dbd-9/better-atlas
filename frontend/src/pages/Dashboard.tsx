@@ -291,7 +291,7 @@ export default function Dashboard() {
           <div className="study-log-stat">
             <span>Flashcards today</span>
             <strong>{data.stats.flashcards_today ?? 0}</strong>
-            <small>{data.stats.flashcards_reviewed ?? 0} cards rated in total</small>
+            <small>{data.stats.flashcards_reviewed ?? 0} cards answered in total</small>
           </div>
           <div className="study-log-stat">
             <span>Lessons today</span>
@@ -324,10 +324,10 @@ export default function Dashboard() {
           </div>
         ) : (
           <div className="study-log-empty">
-            <p className="card-sub">Nothing logged yet. Finish a lesson card, rate a flashcard or press “Check my work” — every action is written to your local database straight away and appears here.</p>
+            <p className="card-sub">Nothing logged yet. Finish a lesson card, answer a flashcard or press “Check my work” — every action is written to your local database straight away and appears here.</p>
             <div className="study-log-actions">
               <button className="btn btn-primary btn-sm" onClick={() => navigate(`/learn?unit=${activeUnit}`)}><GraduationCap /> Open modules</button>
-              <button className="btn btn-secondary btn-sm" onClick={() => navigate(`/practice?tab=flashcards&unit=${activeUnit}`)}><BookOpen /> Rate flashcards</button>
+              <button className="btn btn-secondary btn-sm" onClick={() => navigate(`/practice?tab=flashcards&unit=${activeUnit}`)}><BookOpen /> Answer flashcards</button>
             </div>
           </div>
         )}
@@ -533,7 +533,7 @@ export default function Dashboard() {
 
 function activityMeta(kind: string, detail: string): { icon: React.ReactNode; title: string; detail: string } {
   if (kind === 'lesson_completed') return { icon: <GraduationCap size={15} />, title: 'Lesson complete', detail }
-  if (kind === 'flashcard') return { icon: <BookOpen size={15} />, title: 'Flashcard rated', detail }
+  if (kind === 'flashcard') return { icon: <BookOpen size={15} />, title: 'Flashcard answered', detail }
   if (kind.startsWith('attempt:')) return { icon: <Layers size={15} />, title: `Check saved · ${toolLabel(kind.split(':')[1] || '')}`, detail }
   if (kind === 'trap') return { icon: <Zap size={15} />, title: 'Examiner trap', detail: detail.replace(' · correct', ' · mastered').replace(' · retry', ' · retry queued') }
   if (kind === 'plan_task') return { icon: <CheckCircle2 size={15} />, title: 'Plan ticked', detail }

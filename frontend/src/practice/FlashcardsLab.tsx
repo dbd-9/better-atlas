@@ -1,20 +1,35 @@
-import React, { useCallback, useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
-import { BookOpen, CheckCircle2, Eye, RotateCcw, Sparkles, Trophy } from 'lucide-react'
+import { ArrowRight, BookOpen, CheckCircle2, RotateCcw, Send, Sparkles, Trophy } from 'lucide-react'
 import { get, post } from '../api'
 import { useToast } from '../components/toast'
-import { ErrorState, Progress, Spinner } from '../components/ui'
+import { ErrorState, ScoreRing, Spinner } from '../components/ui'
 import { cls, unitLabel } from '../utils'
 import { RoundReward } from '../game/Momentum'
+import { burst } from '../game/fx'
 import type { GameState } from '../game/game'
+import { sound } from '../game/sound'
 
-const RATINGS = [
+type Rating = 'again' | 'hard' | 'good' | 'easy'
+interface Mark { score: number | null; feedback: string; reason?: 'off' | 'error'; message?: string }
+/** What happened to the card on screen once it was saved. */
+interface Saved { rating: Rating; feel: Rating; due: string; last: boolean }
+
+const RATINGS: { key: Rating; label: string; hint: string; cls: string; keyHint: string }[] = [
   { key: 'again', label: 'Again', hint: 'No idea yet', cls: 'again', keyHint: '1' },
   { key: 'hard', label: 'Hard', hint: 'Shaky', cls: 'hard', keyHint: '2' },
   { key: 'good', label: 'Good', hint: 'Got it', cls: 'good', keyHint: '3' },
   { key: 'easy', label: 'Easy', hint: 'Instant', cls: 'easy', keyHint: '4' },
 ]
+
+const MAX_ANSWER = 600
+const labelOf = (key: Rating) => RATINGS.find(r => r.key === key)!.label
+const comesBack = (due: string) => {
+  const hours = (Date.parse(due) - Date.now()) / 3600_000
+  const days = Math.round(hours / 24)
+  return hours < 1 ? 'Back in your next round' : hours < 20 ? `Back in ${Math.round(hours)} hours` : `Back in ${days} day${days === 1 ? '' : 's'}`
+}
 
 export default function FlashcardsLab() {
   const { toast } = useToast()
@@ -24,7 +39,14 @@ export default function FlashcardsLab() {
   const [data, setData] = useState<any | null>(null)
   const [error, setError] = useState('')
   const [idx, setIdx] = useState(0)
+  const [answer, setAnswer] = useState('')
   const [revealed, setRevealed] = useState(false)
+  const [mark, setMark] = useState<Mark | null>(null)
+  const [feel, setFeel] = useState<Rating | null>(null)
+  const [saved, setSaved] = useState<Saved | null>(null)
+  const attempt = useRef(0)
+  const input = useRef<HTMLTextAreaElement>(null)
+  const actions = useRef<HTMLDivElement>(null)
   const [busy, setBusy] = useState(false)
   const [finished, setFinished] = useState(false)
   const [reviewed, setReviewed] = useState(0)
@@ -32,13 +54,18 @@ export default function FlashcardsLab() {
   const [xp, setXp] = useState(0)
   const [game, setGame] = useState<GameState | null>(null)
 
+  const fresh = useCallback(() => {
+    attempt.current += 1 // a mark still on its way belongs to the old card
+    setAnswer(''); setRevealed(false); setMark(null); setFeel(null); setSaved(null)
+  }, [])
+
   const load = useCallback((u = unit) => {
     setError('')
     setData(null)
     get(`/practice/flashcards?limit=30${u !== 'all' ? `&unit=${u}` : ''}`)
-      .then((d) => { setData(d); setIdx(0); setRevealed(false); setFinished(false); setReviewed(0); setCorrectish(0); setXp(0) })
+      .then((d) => { setData(d); setIdx(0); fresh(); setFinished(false); setReviewed(0); setCorrectish(0); setXp(0) })
       .catch((e) => setError(e.message))
-  }, [unit])
+  }, [unit, fresh])
 
   useEffect(() => {
     const p = searchParams.get('unit')
@@ -58,14 +85,14 @@ export default function FlashcardsLab() {
   const card = data?.cards?.[idx]
   const total = data?.cards?.length || 0
 
-  const rate = useCallback(async (rating: string) => {
-    if (!card || busy || !revealed) return
+  const save = useCallback(async (rating: Rating, score: number | null) => {
+    if (!card || busy) return
     setBusy(true)
     const wasFresh = !card.review
     const dueMs = card.review?.due ? Date.parse(card.review.due) : NaN
     const wasDue = Boolean(card.review && Number.isFinite(dueMs) && dueMs <= Date.now())
     try {
-      const res = await post('/practice/flashcards/review', { card_id: card.id, rating })
+      const res = await post('/practice/flashcards/review', { card_id: card.id, rating, ai_score: score })
       setData((prev: any) => (prev ? {
         ...prev,
         fresh_count: Math.max(0, (prev.fresh_count || 0) - (wasFresh ? 1 : 0)),
@@ -77,33 +104,68 @@ export default function FlashcardsLab() {
       setReviewed((n) => n + 1)
       setXp((n) => n + res.reward.xp)
       setGame(res.reward.game)
-      if (rating === 'good' || rating === 'easy') setCorrectish((n) => n + 1)
+      setSaved({ rating: res.rating, feel: rating, due: res.due, last: idx >= total - 1 })
+      if (res.rating === 'good' || res.rating === 'easy') setCorrectish((n) => n + 1)
       if (res.plan_completed?.length) toast(`Plan task ticked: ${res.plan_completed[0].title}`)
       window.dispatchEvent(new CustomEvent('atlas:progress-updated', { detail: { source: 'flashcards', card_id: card.id } }))
-      if (idx >= total - 1) setFinished(true)
-      else { setIdx(idx + 1); setRevealed(false) }
     } catch (e: any) {
-      toast(e.message || 'Could not save review — rating was not recorded. Try again.', 'error')
+      setFeel(null)
+      toast(e.message || 'Could not save this card. Rate it again to retry.', 'error')
     } finally {
       setBusy(false)
     }
-  }, [card, busy, revealed, idx, total, toast])
+  }, [card, busy, idx, total, toast])
+
+  // The AI marks in the background, so rating how it felt hides most of the wait and isn't swayed by the score.
+  const submit = async () => {
+    const text = answer.trim()
+    if (!card || !text || revealed) return
+    const mine = attempt.current
+    setRevealed(true)
+    let result: Mark
+    try { result = await post<Mark>('/practice/flashcards/mark', { card_id: card.id, answer: text }) }
+    catch (e: any) { result = { score: null, feedback: '', reason: 'error', message: e.message } }
+    if (attempt.current !== mine) return
+    setMark(result)
+    if (result.score !== null) {
+      if (result.score >= 8) { sound.quest(); burst(result.score / 14) } else if (result.score >= 5) sound.coin()
+      else sound.miss()
+    }
+  }
+  const giveUp = () => {
+    setRevealed(true); setMark({ score: 0, feedback: '' }); setFeel('again')
+  }
+
+  // Save as soon as both opinions are in.
+  useEffect(() => {
+    if (feel && mark && !saved && !busy) void save(feel, mark.score)
+  }, [feel, mark]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const next = useCallback(() => {
+    if (!saved) return
+    if (saved.last) setFinished(true)
+    else { setIdx(i => i + 1); fresh() }
+  }, [saved, fresh])
+
+  useEffect(() => { if (card && !revealed) { input.current?.focus({ preventScroll: true }); if (idx) input.current?.form?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) } }, [card?.id, revealed])
+
+  // On a phone, keep the next thing to tap on screen as the card grows.
+  useEffect(() => {
+    if (!revealed) return
+    const t = window.setTimeout(() => actions.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 320)
+    return () => window.clearTimeout(t)
+  }, [revealed, feel, mark, saved])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return
-      if (e.code === 'Space' || e.key === 'Enter') {
-        if (!revealed && card) { e.preventDefault(); setRevealed(true) }
-      }
-      if (revealed && ['1', '2', '3', '4'].includes(e.key)) {
-        e.preventDefault()
-        rate(RATINGS[Number(e.key) - 1].key)
-      }
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return
+      if (saved && e.key === 'Enter' && tag !== 'BUTTON' && tag !== 'A') { e.preventDefault(); next() }
+      if (revealed && !feel && ['1', '2', '3', '4'].includes(e.key)) { e.preventDefault(); setFeel(RATINGS[Number(e.key) - 1].key) }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [revealed, card, rate])
+  }, [revealed, feel, saved, next])
 
   if (error) return <div className="card"><ErrorState message={error} onRetry={() => load()} /></div>
   if (!data) return <div className="card card-pad"><div className="empty-state"><Spinner size={22} /><p>Shuffling your deck…</p></div></div>
@@ -115,12 +177,12 @@ export default function FlashcardsLab() {
           <div className="stat-icon purple"><BookOpen /></div>
           <div>
             <strong>Active recall</strong>
-            <p className="card-sub">Reveal the answer in your head first, then rate honestly. Easy cards come back later; shaky ones come back soon.</p>
+            <p className="card-sub">Type what you remember. The AI marks it, then you say how it felt. Shaky cards come back sooner.</p>
           </div>
         </div>
         <div className="traps-head-right">
           <span className="chip"><Sparkles /> {data.due_count} due · {data.fresh_count} new{data.later_count ? ` · ${data.later_count} scheduled` : ''}</span>
-          <span className="chip"><CheckCircle2 /> {data.reviewed_today ?? 0} rated today · {data.reviewed_total ?? 0} saved</span>
+          <span className="chip"><CheckCircle2 /> {data.reviewed_today ?? 0} answered today · {data.reviewed_total ?? 0} saved</span>
           <div className="seg">
             <button className={cls(unit === 'all' && 'active')} onClick={() => changeUnit('all')}>All</button>
             <button className={cls(unit === 'unit4' && 'active')} onClick={() => changeUnit('unit4')}>Unit 4</button>
@@ -171,36 +233,80 @@ export default function FlashcardsLab() {
                 </div>
                 <div className="flashcard-section-label">Question</div>
                 <div className="flashcard-front">{card.front}</div>
-                <AnimatePresence>
-                  {revealed && (
-                    <motion.div className="flashcard-back-wrap" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}>
-                      <div className="flashcard-divider" />
-                      <div className="flashcard-section-label">Answer</div>
-                      <div className="flashcard-back">{card.back}</div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
                 {!revealed ? (
-                  <button className="btn btn-primary btn-lg flashcard-reveal" onClick={() => setRevealed(true)}>
-                    <Eye /> Show answer <kbd>Space</kbd>
-                  </button>
+                  <form className="flashcard-answer" onSubmit={(e) => { e.preventDefault(); void submit() }}>
+                    <textarea
+                      ref={input} className="textarea" rows={3} maxLength={MAX_ANSWER} value={answer} placeholder="Type your answer. Short notes are fine"
+                      aria-label="Your answer" onChange={(e) => setAnswer(e.target.value)}
+                      onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void submit() } }}
+                    />
+                    <div>
+                      <button className="btn btn-primary btn-lg" disabled={!answer.trim()}><Send /> Check my answer</button>
+                      <button type="button" className="btn btn-ghost btn-lg" onClick={giveUp}>I don’t know</button>
+                    </div>
+                  </form>
                 ) : (
-                  <div className="flashcard-ratings">
-                    {RATINGS.map((r) => (
-                      <button key={r.key} className={cls('rate-btn', r.cls)} onClick={() => rate(r.key)} disabled={busy}>
-                        <strong>{r.label}</strong>
-                        <small>{r.hint}</small>
-                        <span className="rate-key">{r.keyHint}</span>
-                      </button>
-                    ))}
-                  </div>
+                  <motion.div className="flashcard-back-wrap" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}>
+                    {answer.trim() && <><div className="flashcard-section-label">You wrote</div><p className="flashcard-mine">{answer.trim()}</p></>}
+                    <div className="flashcard-divider" />
+                    <div className="flashcard-section-label">Answer</div>
+                    <div className="flashcard-back">{card.back}</div>
+                    {!(mark && !answer.trim()) && <MarkResult mark={mark} />}
+                    <div ref={actions} className="flashcard-actions">{saved ? (
+                      <div className="flashcard-verdict" role="status">
+                        <div>
+                          <strong>{labelOf(saved.rating)} · {comesBack(saved.due)}</strong>
+                          {mark?.score != null && answer.trim() && <small>AI {mark.score}/10 counts for 75%, your “{labelOf(saved.feel)}” for 25%</small>}
+                        </div>
+                        <button className="btn btn-primary btn-lg" onClick={next}>{saved.last ? 'Finish' : 'Next card'} <ArrowRight /></button>
+                      </div>
+                    ) : feel ? (
+                      <div className="flashcard-verdict" role="status">
+                        <span>{mark ? 'Saving…' : 'Waiting for the AI’s mark…'}</span>
+                        {!mark && <button className="btn btn-secondary btn-sm" onClick={() => { attempt.current += 1; setMark({ score: null, feedback: '' }) }}>Use only my rating</button>}
+                      </div>
+                    ) : (
+                      <>
+                        <div className="flashcard-section-label flashcard-feel">How did that feel?</div>
+                        <div className="flashcard-ratings">
+                          {RATINGS.map((r) => (
+                            <button key={r.key} className={cls('rate-btn', r.cls)} onClick={() => setFeel(r.key)} disabled={busy}>
+                              <strong>{r.label}</strong>
+                              <small>{r.hint}</small>
+                              <span className="rate-key">{r.keyHint}</span>
+                            </button>
+                          ))}
+                        </div>
+                      </>
+                    )}</div>
+                  </motion.div>
                 )}
               </motion.div>
             </AnimatePresence>
           </div>
-          <p className="flashcard-hint">Every rating earns the same XP, so be honest. <kbd>Space</kbd> reveals · <kbd>1</kbd>–<kbd>4</kbd> rate.</p>
+          <p className="flashcard-hint"><kbd>Enter</kbd> checks and moves on · <kbd>1</kbd>–<kbd>4</kbd> rate. An AI mark of 8 or more earns 3 extra XP.</p>
         </>
       )}
     </div>
+  )
+}
+
+function MarkResult({ mark }: { mark: Mark | null }) {
+  if (!mark) return <div className="flashcard-mark" role="status"><Spinner size={22} /><p>Marking your answer…</p></div>
+  if (mark.score === null) {
+    if (!mark.reason) return null
+    return (
+      <div className="flashcard-mark" role="status">
+        <p>{mark.reason === 'off'
+          ? <>AI marking is off, so only your rating counts. <Link to="/settings">Connect an AI</Link></>
+          : <>The AI couldn’t mark this one, so only your rating counts. {mark.message}</>}</p>
+      </div>
+    )
+  }
+  return (
+    <motion.div className="flashcard-mark" role="status" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
+      <ScoreRing score={mark.score} size={62} stroke={6} />
+      <p>{mark.feedback}</p>
+    </motion.div>
   )
 }

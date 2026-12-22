@@ -207,7 +207,7 @@ Everything is worked out by replaying the local study log (`backend/app/game.py`
 
 | Earns XP | Amount |
 |---|---|
-| Rate a flashcard (any rating, once per card per day) | 5 |
+| Answer a flashcard (any rating, once per card per day) | 5, plus 3 if the AI marks it 8/10 or better |
 | Avoid an examiner trap (once per trap per day) | 8, plus 4 the first time; a wrong answer earns 2 |
 | Every 5 traps right in a row | 10 |
 | Check your work (3/10 or better, once per scenario per day) | 10 |
@@ -220,6 +220,10 @@ Everything is worked out by replaying the local study log (`backend/app/game.py`
 - **Streak:** 20 XP keeps it going. Every 5 streak days earns a freeze (up to 2) that covers a missed day automatically. Paused days and exam days never break it, and coming back after losing one earns 15 XP.
 - **Quests:** three a day: recall, the lab you have passed least often, and a stretch. Once a unit’s last exam has passed, its labs stop appearing.
 - **Tutor questions earn nothing**, and neither does repeating the same card, trap or score on the same day.
+
+### Typed flashcards
+
+Type your answer, press Enter, then say how it felt while the AI marks it out of 10. The AI's mark counts for 75% of when the card comes back and your rating for 25%, so your rating can move the result by one step at most. Marking sends the card and your answer to the AI provider you chose. In Offline mode, or if the AI fails, your rating is used alone.
 
 ### Focus blocks
 
@@ -542,6 +546,7 @@ atlas/
           SKILL.md        Atlas Revision Guide active teaching skill loaded by Tutor
       progress.py         persistent progress summaries, flashcard stats & auto-ticking plan tasks
       planner.py          grades (totals or breakdowns), countdowns, daily plan
+      flashcards.py       AI marking of typed answers, blended with the learner’s rating
       games.py            rules and odds of the chance games
       game.py             XP, coins, streaks, quests, focus blocks and badges replayed from the logs
       config.py           .env loading, paths, preview overrides, limits
@@ -559,7 +564,7 @@ atlas/
                           TrapsLab, FlashcardsLab
       styles.css          design tokens + shell + dashboard + sidebar collapse + mode pill
       pages.css           page/lab/review/PDF/exam-question/settings styles + responsive rules
-    e2e/                  Playwright specs (setup, unit-tabs, library, exam-bank, checklists, restore, undo, flowchart-scroll, game, focus, gambling)
+    e2e/                  Playwright specs (setup, unit-tabs, library, exam-bank, checklists, restore, undo, flowchart-scroll, game, focus, gambling, flashcards)
     playwright.config.ts  chromium desktop, webkit phone (dark), firefox compact (reduced motion)
   seed_assets/            bundled files used by the legacy/demo fixture (not copied on fresh installs)
   scripts/start.py        cross-platform launcher (+ --preview isolation)

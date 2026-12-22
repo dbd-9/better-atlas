@@ -15,6 +15,7 @@ from ..db import (
     now_iso,
 )
 from ..exam_papers import attach_paper_documents
+from ..flashcards import MAX_ANSWER, blend, mark_answer
 from ..game import latest_reward
 from ..generators import generate_bundle
 from ..graders import grade_flowchart, grade_testplan, grade_u3_task
@@ -234,12 +235,28 @@ def get_flashcards(unit: str | None = None, limit: int = Query(20, ge=1, le=60))
         }
 
 
+@router.post("/api/practice/flashcards/mark")
+def mark_flashcard(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
+    answer = str(body.get("answer") or "").strip()
+    if not answer or len(answer) > MAX_ANSWER:
+        raise HTTPException(400, f"Write an answer of up to {MAX_ANSWER} characters")
+    with get_db() as conn:
+        card = _content_item(conn, "flashcards", str(body.get("card_id", "")))
+    if not card:
+        raise HTTPException(404, "Card not found")
+    return mark_answer(card, answer)
+
+
 @router.post("/api/practice/flashcards/review")
 def review_flashcard(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
     card_id = str(body.get("card_id", ""))
     rating = str(body.get("rating", "good")).lower()
+    ai_score = body.get("ai_score")
     if rating not in ("again", "hard", "good", "easy"):
         raise HTTPException(400, "rating must be again, hard, good or easy")
+    if ai_score is not None and (isinstance(ai_score, bool) or not isinstance(ai_score, int) or not 0 <= ai_score <= 10):
+        raise HTTPException(400, "ai_score must be a whole number from 0 to 10")
+    rating = blend(rating, ai_score)
     with get_db() as conn:
         card = _content_item(conn, "flashcards", card_id)
         if not card:
@@ -258,11 +275,11 @@ def review_flashcard(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
                  reviews=excluded.reviews, lapses=excluded.lapses, updated_at=excluded.updated_at""",
             (card_id, new_ease, new_interval, due, reviews, lapses, now_iso()),
         )
-        log_activity(conn, "flashcard", f"{(card.get('front') or card_id)[:70]} · {rating}", card["unit_id"])
+        log_activity(conn, "flashcard", f"{(card.get('front') or card_id)[:70]} · {rating}" + ("" if ai_score is None else f" · AI {ai_score}/10"), card["unit_id"])
         plan_completed = complete_for_flashcards(conn)
         fc_stats = flashcard_stats(conn)
         return {
-            "card_id": card_id, "ease": round(new_ease, 2), "interval_days": round(new_interval, 2), "due": due,
+            "card_id": card_id, "rating": rating, "ease": round(new_ease, 2), "interval_days": round(new_interval, 2), "due": due,
             "reviews": reviews, "lapses": lapses, "plan_completed": plan_completed,
             "reviewed_today": fc_stats["reviewed_today"], "reviewed_total": fc_stats["reviewed_total"],
             "reward": latest_reward(conn),

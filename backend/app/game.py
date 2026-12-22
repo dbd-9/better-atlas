@@ -9,7 +9,8 @@ the shop only ever touch coins.
 
 The rules reward what moves marks, and close the obvious shortcuts:
 
-* Flashcards pay the same for every rating, so there is never a reason to rate dishonestly.
+* Flashcards pay the same for every rating, so there is never a reason to rate dishonestly. Only the
+  AI's mark on a typed answer can add a bonus.
 * Each card, trap and scenario pays once a day; repeating one straight away earns nothing.
 * Checks pay for beating your own best score, not for pressing the button.
 * Ticking a plan task or chatting to the Tutor pays nothing. The study itself already does.
@@ -91,6 +92,8 @@ TOOLS = {
     "u3": ("unit3", "a Unit 3 task", "/practice?tab=unit3"),
 }
 EARNING_KINDS = ("flashcard", "trap", "lesson_completed", "review_mistake")
+STRONG_ANSWER = 8
+_CARD = re.compile(r"^(.*) · (?:again|hard|good|easy)(?: · AI (\d+)/10)?$")
 _SCORE = re.compile(r"^(.*) · (\d+(?:\.\d+)?)/10$")
 
 
@@ -215,7 +218,7 @@ class _Replay:
             recall = ("trap", 5, "Get 5 examiner traps right", "/practice?tab=traps")
             stretch = ("improved", 1, "Beat one of your earlier check scores", "/practice")
         else:
-            recall = ("flashcard", 8, "Rate 8 flashcards", "/practice?tab=flashcards")
+            recall = ("flashcard", 8, "Answer 8 flashcards", "/practice?tab=flashcards")
             stretch = ("best_run", 4, "Get 4 traps right in a row", "/practice?tab=traps")
         lab = (f"pass:{tool}", 1, f"Score 6+ on {TOOLS[tool][1]}", TOOLS[tool][2])
         return [
@@ -255,13 +258,16 @@ class _Replay:
         level = level_for(self.xp)
         hard = kind.startswith("attempt:")
         if kind == "flashcard":
-            card = detail.rpartition(" · ")[0]
+            m = _CARD.match(detail)
+            card, mark = (m.group(1), int(m.group(2) or 0)) if m else (detail, 0)
             hard = card not in self.seen_cards
             self.seen_cards.add(card)
             if self._pay_once_today(f"card:{card}"):
                 self.counts["flashcard"] += 1
                 self.totals["flashcard"] += 1
                 self._award("base", "Card recalled", 5)
+                if mark >= STRONG_ANSWER:
+                    self._award("bonus", "Strong answer", 3)
         elif kind == "trap":
             self._trap(*detail.rpartition(" · ")[::2])
         elif kind == "lesson_completed":
@@ -445,8 +451,8 @@ class _Replay:
             ("streak-3", "Warmed up", "Keep a 3 day streak", self.best_streak, 3),
             ("streak-7", "Full week", "Keep a 7 day streak", self.best_streak, 7),
             ("streak-14", "Fortnight", "Keep a 14 day streak", self.best_streak, 14),
-            ("cards-25", "Good memory", "Rate 25 flashcards", self.totals["flashcard"], 25),
-            ("cards-150", "Total recall", "Rate 150 flashcards", self.totals["flashcard"], 150),
+            ("cards-25", "Good memory", "Answer 25 flashcards", self.totals["flashcard"], 25),
+            ("cards-150", "Total recall", "Answer 150 flashcards", self.totals["flashcard"], 150),
             ("run-10", "Untrappable", "Get 10 traps right in a row", self.totals["best_run"], 10),
             ("traps-12", "Examiner’s friend", "Get 12 different traps right", len(self.mastered), 12),
             ("perfect", "Full marks", "Score 10/10 on any check", max(self.best_score.values(), default=0), 10),

@@ -411,6 +411,15 @@ def test_bad_bets_are_refused(rich):
         assert rich.post(f"/api/gambling/{path}", json={"stake": 10, **body}).status_code == 400
 
 
+def test_a_strong_ai_mark_adds_a_bonus_but_a_rating_never_does(conn):
+    log(conn, DAY, "flashcard", "a · easy", "b · good · AI 7/10")
+    assert game.game_state(conn, DAY)["xp"] == 10
+    log(conn, DAY, "flashcard", "c · dotted · again · AI 9/10")
+    assert game.latest_reward(conn, DAY)["xp"] == 8
+    log(conn, DAY, "flashcard", "b · easy · AI 10/10")
+    assert game.latest_reward(conn, DAY)["xp"] == 0
+
+
 def test_actions_return_their_reward(client):
     before = client.get("/api/game").json()["xp"]
     r = client.post("/api/practice/u3/check", json={"task_id": "u3-email", "fields": {}}).json()["reward"]

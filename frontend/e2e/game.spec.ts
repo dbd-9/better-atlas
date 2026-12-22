@@ -23,13 +23,15 @@ test('studying earns XP, starts a streak and completes quests', async ({ page, s
   // Four cards make the streak safe, whatever the ratings were.
   await page.goto(server + '/practice?tab=flashcards&unit=unit4')
   for (const [i, rating] of ['Again', 'Easy', 'Hard', 'Good'].entries()) {
-    await page.getByRole('button', { name: /Show answer/ }).click()
+    await page.getByLabel('Your answer').fill('my best guess')
+    await page.keyboard.press('Enter')
     await page.locator('.rate-btn', { hasText: rating }).click()
     if (i === 0) {
       await expect(page.locator('.reward-pop')).toContainText('+5 XP')
       await shot('pop')
     }
     await expect(page.getByText(`${i + 1} reviewed`)).toBeVisible()
+    await page.getByRole('button', { name: 'Next card' }).click()
   }
   await expect(page.locator('.reward-card')).toContainText('1 day streak')
   await expect(chip).toHaveClass(/safe/)
