@@ -157,13 +157,20 @@ def seed_content_items(conn: sqlite3.Connection) -> None:
             )
 
 
-def seed_exam_sessions(conn: sqlite3.Connection, demo: bool) -> None:
+def seed_exam_sessions(conn: sqlite3.Connection) -> None:
     count = conn.execute("SELECT COUNT(*) AS n FROM exam_sessions").fetchone()["n"]
     if count:
+        # One-time fill for installations created with blank dates; entered dates are kept.
+        if not get_setting(conn, "exam_dates_2027", False):
+            for s in sc.EXAM_SESSIONS:
+                conn.execute(
+                    "UPDATE exam_sessions SET date=?, start_time=?, end_time=?, room=? WHERE id=? AND date=''",
+                    (s["date"], s["start_time"], s["end_time"], s["room"], s["id"]),
+                )
+            set_setting(conn, "exam_dates_2027", True)
         return
+    set_setting(conn, "exam_dates_2027", True)
     for s in sc.EXAM_SESSIONS:
-        if not demo:
-            s = {**s, "date": "", "room": ""}
         conn.execute(
             "INSERT INTO exam_sessions(id, unit_id, label, part, date, start_time, end_time, room, sort) VALUES(?,?,?,?,?,?,?,?,?)",
             (s["id"], s["unit_id"], s["label"], s["part"], s["date"], s["start_time"], s["end_time"], s["room"], s["sort"]),
@@ -249,7 +256,7 @@ def init_db(run_library_seed: bool = False) -> dict[str, Any]:
         seed_content_items(conn)
         # Sample submissions, scores and reviews belong only to the opt-in demo fixture.
         demo = run_library_seed and not prev_version
-        seed_exam_sessions(conn, demo)
+        seed_exam_sessions(conn)
         seed_settings(conn, demo, existing=bool(prev_version))
         if demo:
             seed_marks(conn)

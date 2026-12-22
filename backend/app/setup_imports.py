@@ -420,4 +420,10 @@ def sort_starters(conn: sqlite3.Connection, pack_id: str, target: str, use_ai: b
         """UPDATE files SET sort_status=CASE WHEN unit_id='exams' THEN 'confirmed'
            WHEN unit_id IN ('unit3','unit4') AND confidence>=? THEN 'confirmed' ELSE 'pending' END WHERE pack_id=?""", (AUTO_SORT, pack_id),
     )
+    # A ZIP is only a container: the files inside it are what need reviewing.
+    conn.execute(
+        """UPDATE files SET sort_status=CASE WHEN unit_id IN ('unit3','unit4','exams') THEN 'confirmed' ELSE 'inbox' END
+           WHERE pack_id=? AND ext='zip' AND preview_type='archive'
+           AND EXISTS (SELECT 1 FROM files c WHERE c.pack_id=files.pack_id AND c.ext!='zip')""", (pack_id,),
+    )
     return refined

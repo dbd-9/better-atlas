@@ -34,7 +34,7 @@ cd /path/to/atlas
 uv run --no-project --python 3.12 scripts/start.py
 ```
 
-Open **http://127.0.0.1:8000**. On a brand-new data folder Atlas opens the **setup assistant**: no name, marks, exam dates, files or AI key are pre-filled, and the app starts in **Offline** mode. Everything can be changed later in **Settings** (or by reopening the assistant with **Settings → Open setup** or `/setup`).
+Open **http://127.0.0.1:8000**. On a brand-new data folder Atlas opens the **setup assistant**: no name, marks, files or AI key are pre-filled (the January 2027 exam sessions are), and the app starts in **Offline** mode. Everything can be changed later in **Settings** (or by reopening the assistant with **Settings → Open setup** or `/setup`).
 
 ### Safe isolated preview
 
@@ -192,7 +192,7 @@ Fresh installations seed five **editable, undated** slots that match the usual B
 | Unit 3 · Part A | 13:15–16:15 | blank |
 | Unit 3 · Part B | 09:30–11:30 | blank |
 
-Add the dates and rooms you know in **Settings → Exam sessions** (or via the dashboard prompt). Blank dates stay hidden from countdowns, the sidebar and the plan phase logic. Ending time must be after the start time. Existing installations keep whatever dates they already had.
+The January 2027 sessions and rooms are pre-filled; change them in **Settings → Exam sessions**. Blank dates stay hidden from countdowns, the sidebar and the plan phase logic. Ending time must be after the start time. Existing installations keep the dates they entered; blank sessions are filled once on upgrade.
 
 ### Daily plan
 
@@ -615,5 +615,5 @@ npm run build
 - **Legacy flowchart draft** is a faithful rebuild from extracted PDF text, not an original-file round-trip (25 shapes/27 connections); it exists only in profiles that already hold the original seeded review.
 - **MPP** is a best-effort readable string extract; **Project XML** gets full task/resource parsing. `.pub` and legacy `.doc/.ppt` are inventoried/downloadable but not parsed.
 - **Browser uploads** are sent one file at a time within a pack; for very large collections use the `materials/` inbox folder.
-- **Single profile:** one learner profile per data directory; there is no multi-user authentication. Exam session dates start blank so each learner enters their own timetable.
+- **Single profile:** one learner profile per data directory; there is no multi-user authentication. Exam sessions are pre-filled with one centre's January 2027 timetable; change them in Settings if yours differs.
 - **Sound effects only:** no spoken audio or recorded lessons, and effects can be switched off on the Arcade page. **Units 3 & 4 only** — other coursework units are parked in Inbox.

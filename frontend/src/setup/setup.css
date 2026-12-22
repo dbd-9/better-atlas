@@ -156,6 +156,7 @@
 }
 .starter-consent { cursor: pointer; gap: .7rem; min-height: 44px; }
 .starter-consent input { margin: 0; width: 19px; height: 19px; flex-shrink: 0; accent-color: var(--action); }
+.starter-folder-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .46rem; }
 .setup-pane :is(button,.setup-hint,.starter-file,.setup-candidate) svg { flex-shrink: 0; }
 .starter-review { margin-top: .3rem; }
 .setup-pane h2 { font-size: 1.04rem; font-weight: 630; letter-spacing: -.02em; }

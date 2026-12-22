@@ -1,7 +1,7 @@
 import { expect, test as base, type Page } from '@playwright/test'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { resolve, join } from 'node:path'
 
@@ -96,7 +96,7 @@ test('first launch, file review, marks and returning learner', async ({ page, se
   expect(saved.units.map((u: {total: number}) => u.total)).toEqual([0, 39])
   expect(saved.storage.file_count).toBe(5)
   expect(saved.storage.pending_sort).toBe(0)
-  expect(saved.sessions).toEqual([])
+  expect(saved.sessions).toHaveLength(5)
   await page.goto(server + '/grades')
   await expect(page.getByRole('button', { name: 'Edit Unit 4 total' })).toBeVisible()
   await expect(page.getByLabel('Unit 3 Part B number')).toHaveValue('19')
@@ -138,7 +138,7 @@ test('custom API, offline setup and blank scores', async ({ page, server }) => {
   await expect(page.getByLabel('Unit 3 total')).toHaveValue('')
   await expect(page.getByLabel('Unit 4 total')).toHaveValue('')
   await page.getByRole('button', { name: 'Finish' }).click()
-  await expect(page.getByRole('button', { name: 'Add exam dates' })).toBeVisible()
+  await expect(page).toHaveURL(server + '/')
   const data = await (await page.request.get(server + '/api/dashboard')).json()
   expect(data.units.map((u: {total: number | null}) => u.total)).toEqual([null, null])
   expect(data.ai.mode).toBe('offline')
@@ -181,7 +181,7 @@ test('recorded totals survive opening a breakdown and drafts survive toggling', 
   await page.getByLabel('Unit 3 total').fill('39')
   await page.getByLabel('Unit 4 total').fill('52')
   await page.getByRole('button', { name: 'Finish' }).click()
-  await expect(page.getByRole('button', { name: 'Add exam dates' })).toBeVisible()
+  await expect(page).toHaveURL(server + '/')
   expect((await grades()).map((u: { total: number | null; total_override: number | null }) => [u.total, u.total_override])).toEqual([[52, 52], [39, 39]])
 
   await reopen()
@@ -204,7 +204,7 @@ test('recorded totals survive opening a breakdown and drafts survive toggling', 
   await page.getByRole('button', { name: 'Enter breakdown for Unit 4' }).click()
   await expect(page.getByLabel(/Unit 4 Activity 1/)).toHaveValue('')
   await page.getByRole('button', { name: 'Finish' }).click()
-  await expect(page.getByRole('button', { name: 'Add exam dates' })).toBeVisible()
+  await expect(page).toHaveURL(server + '/')
   expect((await grades()).map((u: { total: number | null; total_override: number | null }) => [u.total, u.total_override])).toEqual([[52, 52], [39, 39]])
 
   // Deliberately editing a breakdown replaces the recorded total.
@@ -213,7 +213,7 @@ test('recorded totals survive opening a breakdown and drafts survive toggling', 
   await page.getByLabel(/Unit 3 Part A/).fill('22')
   await page.getByLabel(/Unit 3 Part B/).fill('19')
   await page.getByRole('button', { name: 'Finish' }).click()
-  await expect(page.getByRole('button', { name: 'Add exam dates' })).toBeVisible()
+  await expect(page).toHaveURL(server + '/')
   const [u4, u3] = await grades()
   expect([u4.total, u4.total_override]).toEqual([52, 52])
   expect([u3.total, u3.total_override, u3.grade]).toEqual([41, null, 'D'])
@@ -421,4 +421,21 @@ test('successful first test and top-bar mode changes keep Settings in sync', asy
   await expect(online).toHaveAttribute('aria-pressed', 'true')
   await expect(provider.getByLabel('Base URL')).toHaveValue('http://localhost:11435/v1')
   await expect(page.getByLabel('Your name')).toHaveValue('Alex')
+})
+
+test('a chosen folder uploads every file inside it', async ({ page, server }) => {
+  const dir = await mkdtemp(join(tmpdir(), 'atlas-folder-'))
+  try {
+    await mkdir(join(dir, 'nested'))
+    await writeFile(join(dir, 'one.txt'), 'Unit 4 flowchart and test plan')
+    await writeFile(join(dir, 'nested', 'two.txt'), 'Unit 4 pseudocode for the solar quotation program')
+    await page.goto(server)
+    await checkStep(page, 'Welcome to Atlas')
+    await next(page); await checkStep(page, 'Choose how to study')
+    await next(page); await checkStep(page, 'Bring your files')
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Choose a folder for Unit 4' }).click()])
+    await chooser.setFiles(dir)
+    await expect(page.getByText('2 files in your library')).toBeVisible()
+    await checkStep(page, 'Bring your files')
+  } finally { await rm(dir, { recursive: true, force: true }) }
 })

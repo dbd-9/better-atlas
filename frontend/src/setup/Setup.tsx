@@ -17,7 +17,7 @@ import './setup.css'
 const steps = [
   { title: 'Welcome to Atlas', sub: 'Set up your study space for Units 3 and 4.', icon: null },
   { title: 'Choose how to study', sub: 'Start offline or connect an AI tutor. You can change this in Settings.', icon: Sparkles },
-  { title: 'Bring your files', sub: 'Choose a unit or let Atlas sort a mixed batch. Files and ZIPs are saved to your library as you add them.', icon: FolderOpen },
+  { title: 'Bring your files', sub: 'Choose a unit or let Atlas sort a mixed batch. Files, folders and ZIPs are saved to your library as you add them.', icon: FolderOpen },
   { title: 'Add your marks', sub: 'Enter your scores or check the marks found in your files. Leave unknown scores blank.', icon: GraduationCap },
 ]
 const forms = ['atlas-profile', 'atlas-provider', '', 'atlas-marks']

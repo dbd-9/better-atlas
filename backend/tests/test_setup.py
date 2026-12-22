@@ -35,11 +35,11 @@ def test_new_user_and_existing_installation(fresh):
     settings = fresh.get("/api/settings").json()
     assert not settings["setup_complete"] and not settings["user_name"]
     assert settings["ai"]["mode"] == "offline" and not settings["ai"]["configured"]
-    assert all(not s["date"] and not s["room"] for s in settings["sessions"])
+    assert [s["date"] for s in settings["sessions"]] == [f"2027-01-{d}" for d in ("05", "06", "07", "12", "14")]
     assert not fresh.get("/api/review").json()["reviews"]
     dashboard = fresh.get("/api/dashboard").json()
-    assert dashboard["storage"]["file_count"] == 0 and not dashboard["next_session"]
-    assert not dashboard["sessions"] and dashboard["plan"]["tasks"]
+    assert dashboard["storage"]["file_count"] == 0 and len(dashboard["sessions"]) == 5
+    assert dashboard["plan"]["tasks"]
     assert all(u["total"] is None and u["grade"] is None for u in dashboard["units"])
     assert all(c["mark"] is None for c in dashboard["units"][0]["components"])
     assert dashboard["stats"]["lessons_total"] == 13
@@ -468,3 +468,15 @@ def test_setup_imports_endpoint_returns_safe_mark_suggestions(fresh):
         "unit_id": "unit3", "total": None, "confidence": 0.8,
         "breakdown": {"part_a": 9.0}, "source": "Unit 3 results.txt",
     }]
+
+
+def test_setup_zip_needs_no_confirmation_of_its_own(fresh):
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr("notes/Unit 4 flowchart.txt", "Unit 4 software design flowchart and test plan")
+    pack = fresh.post("/api/library/packs", json={"name": "Starter files", "kind": "setup"}).json()["pack"]
+    fresh.post(f"/api/library/packs/{pack['id']}/files", files={"file": ("stuff.zip", buf.getvalue())})
+    fresh.post(f"/api/library/packs/{pack['id']}/finalize?target=auto")
+    files = fresh.get("/api/setup/imports").json()["files"]
+    assert len(files) == 2
+    assert next(f for f in files if f["ext"] == "zip")["sort_status"] != "pending"

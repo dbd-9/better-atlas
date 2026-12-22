@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CheckCircle2, Copy, FileArchive, FileText, Folder, FolderOpen, Loader2, Upload, X } from 'lucide-react'
 import { get, post, upload } from '../api'
+import { droppedFiles } from '../drop'
 import { formatBytes, plural } from '../utils'
 import { Modal, ModalHeader } from './ui'
 import { useToast } from './toast'
@@ -53,27 +54,6 @@ function groupItems(items: QueueItem[]): UploadGroup[] {
     g.items.push(it)
   }
   return Array.from(map.values())
-}
-
-async function traverseEntry(entry: any, prefix: string, out: { file: File; relPath: string }[], rootName: string) {
-  if (entry.isFile) {
-    await new Promise<void>((resolve) => {
-      entry.file((file: File) => {
-        let rel = entry.fullPath ? String(entry.fullPath).replace(/^\//, '') : prefix ? `${prefix}/${file.name}` : file.name
-        if (!rel.startsWith(rootName + '/') && !rel.includes('/')) rel = `${rootName}/${rel}`
-        out.push({ file, relPath: rel })
-        resolve()
-      }, () => resolve())
-    })
-  } else if (entry.isDirectory) {
-    const reader = entry.createReader()
-    const readBatch = (): Promise<any[]> => new Promise((resolve) => reader.readEntries((entries: any[]) => resolve(entries), () => resolve([])))
-    let batch: any[]
-    do {
-      batch = await readBatch()
-      for (const child of batch) await traverseEntry(child, prefix, out, rootName)
-    } while (batch.length > 0)
-  }
 }
 
 export default function UploadModal({ open, onClose, onUploaded }: { open: boolean; onClose: () => void; onUploaded?: (summary: any) => void }) {
@@ -166,44 +146,17 @@ export default function UploadModal({ open, onClose, onUploaded }: { open: boole
     e.preventDefault()
     setDragging(false)
     if (busy) return
-    const dt = e.dataTransfer
-    const entryItems: any[] = []
-    for (const item of Array.from(dt.items || [])) {
-      const entry = (item as any).webkitGetAsEntry?.()
-      if (entry) entryItems.push(entry)
-    }
-    if (entryItems.length) {
-      const out: { file: File; relPath: string }[] = []
-      for (const entry of entryItems) {
-        if (entry.isDirectory) {
-          const rootName = entry.name
-          const folderOut: { file: File; relPath: string }[] = []
-          await traverseEntry(entry, '', folderOut, rootName)
-          out.push(...folderOut)
-        } else {
-          await traverseEntry(entry, '', out, '')
-        }
-      }
-      if (out.length) {
-        const folderRoots = entryItems.filter((e) => e.isDirectory).map((e) => e.name)
-        const queued: QueueItem[] = out.map(({ file, relPath }) => {
-          const root = folderRoots.find((r) => relPath.startsWith(r + '/'))
-          return {
-            id: makeQueueId(),
-            file,
-            relPath: root ? relPath : file.name,
-            packName: root || (out.length === 1 ? file.name.replace(/\.[^.]+$/, '') : `Upload · ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`),
-            kind: root ? 'folder' : 'upload',
-          }
-        })
-        setItems((prev) => [...prev, ...queued])
-        setResult(null)
-        setError('')
-        void checkQueuedHashes(queued)
-        return
-      }
-    }
-    if (dt.files?.length) addFromFiles(dt.files, { kind: 'upload' })
+    const out = await droppedFiles(e.dataTransfer)
+    if (!out.length) return
+    const batchName = out.length === 1 ? out[0].file.name.replace(/\.[^.]+$/, '') : `Upload · ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`
+    const queued: QueueItem[] = out.map(({ file, relPath }) => {
+      const root = relPath.includes('/') ? relPath.split('/')[0] : ''
+      return { id: makeQueueId(), file, relPath, packName: root || batchName, kind: root ? 'folder' : 'upload' }
+    })
+    setItems((prev) => [...prev, ...queued])
+    setResult(null)
+    setError('')
+    void checkQueuedHashes(queued)
   }
 
   const startUpload = useCallback(async () => {

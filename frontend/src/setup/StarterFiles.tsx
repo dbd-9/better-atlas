@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { Check, CheckCircle2, CircleHelp, FilePlus2, Files, Loader2 } from 'lucide-react'
 import { get, patch, post, upload } from '../api'
+import { droppedFiles, type DroppedFile } from '../drop'
 import { unitLabel } from '../utils'
 import type { Destination, Imports, Starter, Unit } from './types'
 
@@ -52,6 +53,7 @@ export default function StarterFiles({ imports, onChange, onBusy, busy, ai, mark
   const pendingRef = useRef<HTMLDivElement>(null)
   const errorsRef = useRef<HTMLParagraphElement>(null)
   const previousPending = useRef(0)
+  const folderInput = useRef<HTMLInputElement>(null)
   const target = useRef<Target>('auto')
   const [active, setActive] = useState<Target | null>(null)
   const [progress, setProgress] = useState('')
@@ -87,7 +89,7 @@ export default function StarterFiles({ imports, onChange, onBusy, busy, ai, mark
     } finally { onBusy(false) }
   }
 
-  const add = async (files: File[], destination: Target) => {
+  const add = async (files: DroppedFile[], destination: Target) => {
     if (!files.length || busy) return
     onBusy(true)
     setNotice('')
@@ -97,11 +99,11 @@ export default function StarterFiles({ imports, onChange, onBusy, busy, ai, mark
     try {
       const name = destination === 'auto' ? (marksOnly ? 'Marks reports' : 'Starter files') : unitLabel(destination) + ' starter files'
       const { pack } = await post('/library/packs', { name, kind: 'setup' })
-      for (const [i, file] of files.entries()) {
+      for (const [i, { file, relPath }] of files.entries()) {
         setProgress('Adding ' + (i + 1) + ' of ' + files.length + ' · ' + file.name)
         const form = new FormData()
         form.append('file', file)
-        form.append('rel_path', file.webkitRelativePath || file.name)
+        form.append('rel_path', relPath)
         try {
           const { outcome } = await upload('/library/packs/' + pack.id + '/files', form)
           duplicates += outcome.duplicates
@@ -127,26 +129,38 @@ export default function StarterFiles({ imports, onChange, onBusy, busy, ai, mark
       onClick={() => { target.current = dest; fileInput.current?.click() }}
       onDragOver={e => { e.preventDefault(); setActive(dest) }}
       onDragLeave={() => setActive(null)}
-      onDrop={e => { e.preventDefault(); setActive(null); void add(Array.from(e.dataTransfer.files), dest) }}>
+      onDrop={e => { e.preventDefault(); setActive(null); void droppedFiles(e.dataTransfer).then(files => add(files, dest)) }}>
       {dest === 'auto' ? <FilePlus2 size={19} /> : <span className="setup-folder" aria-hidden><i /></span>}
       <span>{label}</span>
     </button>
+  )
+  const chosen = (e: ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []).map(file => ({ file, relPath: file.webkitRelativePath || file.name }))
+    e.target.value = ''
+    void add(files, target.current)
+  }
+  const folderButton = (dest: Target, label: string) => (
+    <button type="button" className="setup-subtle" disabled={busy} aria-label={'Choose a folder for ' + label}
+      onClick={() => { target.current = dest; folderInput.current?.click() }}>{label}</button>
   )
   const row = (file: Starter) => <FileRow key={file.id + file.unit_id} file={file} busy={busy} confirm={confirm} />
 
   return (
     <div className={'starter-files' + (marksOnly ? ' marks-upload' : '')}>
       <input ref={fileInput} hidden type="file" multiple aria-label={marksOnly ? 'Marks reports' : 'Starter files'}
-        onChange={e => {
-          const files = Array.from(e.target.files || [])
-          e.target.value = ''
-          void add(files, target.current)
-        }} />
+        onChange={chosen} />
+      {!marksOnly && <input ref={folderInput} hidden type="file" aria-label="Starter folder" onChange={chosen}
+        // @ts-expect-error webkitdirectory is non-standard but supported by current browsers
+        webkitdirectory="" />}
       {!marksOnly && <div className="starter-folders">
         {picker('unit3', 'Add to Unit 3')}
         {picker('unit4', 'Add to Unit 4')}
       </div>}
       {picker('auto', marksOnly ? 'Import a marks report' : 'Sort a mix of files automatically')}
+      {!marksOnly && <div className="starter-folder-row">
+        <span>Or choose a folder for</span>
+        {folderButton('unit3', 'Unit 3')}{folderButton('unit4', 'Unit 4')}{folderButton('auto', 'Auto-sort')}
+      </div>}
       {ai && !marksOnly && <label className="starter-consent"><input type="checkbox" checked={refine} disabled={busy}
         onChange={e => setRefine(e.target.checked)} /> Share names and short excerpts with AI for uncertain files.</label>}
       {progress && <p role="status" className="setup-hint"><Loader2 className="spin" size={16} /> {progress}</p>}
