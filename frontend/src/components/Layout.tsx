@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  BookOpen, ClipboardCheck, Code2, Command, FileQuestion, FileSearch, FlaskConical, GraduationCap, HandHeart, LayoutDashboard, Library,
+  BookOpen, ClipboardCheck, Code2, Command, Dices, FileQuestion, FileSearch, Flame, FlaskConical, GraduationCap, HandHeart, LayoutDashboard, Library,
   Layers, Menu, MessageCircle, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings, Sparkles, Sun, TrendingUp, Upload, Wifi, WifiOff,
   Wrench, ClipboardList, X, Zap, ArrowRight,
 } from 'lucide-react'
@@ -15,11 +15,16 @@ import UploadModal from './UploadModal'
 import { Modal } from './ui'
 import { useToast } from './toast'
 import type { AIInfo } from './ProviderForm'
+import RewardHost from '../game/RewardHost'
+import { CoinChip, SessionChip } from '../game/Chips'
+import { FxLayer } from '../game/fx'
+import { refreshGame, streakMessage, useGame } from '../game/game'
 import './unit-tabs.css'
 
 const UNIT_NAV_PATHS = new Set(['/', '/learn', '/practice', '/review', '/grades'])
 
 const SHARED_NAV = [
+  { to: '/arcade', label: 'Arcade', icon: Dices },
   { to: '/holdmyhand', label: 'HoldMyHand', icon: HandHeart },
   { to: '/library', label: 'Library', icon: Library, badgeKey: 'pending' },
   { to: '/tutor', label: 'Tutor', icon: Sparkles },
@@ -27,7 +32,7 @@ const SHARED_NAV = [
 
 const PAGE_TITLES: Record<string, string> = {
   '/': 'Overview', '/library': 'Library', '/learn': 'Learn', '/practice': 'Practice',
-  '/review': 'Post-exam review', '/tutor': 'Tutor', '/holdmyhand': 'HoldMyHand', '/grades': 'Grades', '/settings': 'Settings',
+  '/review': 'Post-exam review', '/tutor': 'Tutor', '/holdmyhand': 'HoldMyHand', '/grades': 'Grades', '/settings': 'Settings', '/arcade': 'Arcade',
 }
 
 interface CmdItem { label: string; sub?: string; to: string; unit?: ActiveUnit; icon: React.ComponentType<{ className?: string }>; keywords?: string }
@@ -37,6 +42,7 @@ const CMDS: CmdItem[] = [
   { label: 'Switch to Unit 4 workspace', sub: 'Software Design & Development (31771H)', to: '/', unit: 'unit4', icon: Code2, keywords: 'unit 4 u4 tab switch software design' },
   { label: 'Overview', sub: 'Active unit plan, score and countdown', to: '/', icon: LayoutDashboard, keywords: 'home today dashboard' },
   { label: 'HoldMyHand', sub: 'Guided walkthrough of the Unit 4 & Unit 3 exams', to: '/holdmyhand', icon: HandHeart, keywords: 'tutorial walkthrough guide exam pid code hold my hand' },
+  { label: 'Arcade', sub: 'Reels, the Climb, bets and the coin shop', to: '/arcade', icon: Dices, keywords: 'coins gamble slots shop bet sound treats' },
   { label: 'Library', sub: 'Files, ZIPs and universal textbooks', to: '/library', icon: Library, keywords: 'upload files sources' },
   { label: 'Learn · Unit 4', sub: 'Unit 4 modules and examiner insights', to: '/learn?unit=unit4', unit: 'unit4', icon: GraduationCap, keywords: 'lessons revision unit 4' },
   { label: 'Learn · Unit 3', sub: 'Unit 3 modules and examiner insights', to: '/learn?unit=unit3', unit: 'unit3', icon: GraduationCap, keywords: 'lessons revision unit 3' },
@@ -63,6 +69,8 @@ export default function Layout() {
   const { resolved, toggle } = useTheme()
   const { activeUnit, unitMeta, switchUnit } = useActiveUnit()
   const { toast } = useToast()
+  const game = useGame()
+  useEffect(() => { refreshGame() }, [])
   const [mobileOpen, setMobileOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(() => {
     try { return localStorage.getItem('atlas-sidebar-collapsed') === '1' } catch { return false }
@@ -340,6 +348,13 @@ export default function Layout() {
               <span className="cmdk-label">Jump to…</span>
               <kbd>{shortcutLabel('K')}</kbd>
             </button>
+            {game && <SessionChip game={game} />}
+            {game && <CoinChip game={game} />}
+            {game && (
+              <NavLink to="/" className={cls('streak-chip', game.streak.safe_today && 'safe')} title={streakMessage(game)} aria-label={`${plural(game.streak.days, 'day')} streak, ${game.today_xp} XP today. ${streakMessage(game)}`}>
+                <Flame /> {game.streak.days} <small>· {game.goal_done ? game.today_xp : `${game.today_xp}/${game.goal_xp}`} XP</small>
+              </NavLink>
+            )}
             <button className={cls('mode-chip', ai?.mode === 'offline' ? 'offline' : ai?.configured ? 'online' : 'needs-key')} onClick={toggleMode} title={modeTitle} disabled={!ai || switchingMode} aria-label={modeTitle}>
               {ai?.mode === 'offline' ? <WifiOff /> : <Wifi />}
               <span>{modeLabel}</span>
@@ -360,6 +375,8 @@ export default function Layout() {
         </motion.main>
       </div>
 
+      <FxLayer />
+      <RewardHost />
       <UploadModal open={uploadOpen} onClose={() => setUploadOpen(false)} onUploaded={refreshSidebar} />
       <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} />
     </div>

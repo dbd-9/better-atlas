@@ -9,6 +9,9 @@ import { get, post } from '../api'
 import { useActiveUnit } from '../unitContext'
 import { useToast } from '../components/toast'
 import { ErrorState, LessonIcon, Progress } from '../components/ui'
+import Momentum from '../game/Momentum'
+import SessionCard from '../game/SessionCard'
+import { setGame, useGame } from '../game/game'
 import { cls, countdownParts, formatDateLong, formatDateShort, formatDateWithDay, formatTime, formatWhen, unitLabel } from '../utils'
 
 function gradeClass(grade?: string | null): string {
@@ -25,6 +28,7 @@ export default function Dashboard() {
   const { toast } = useToast()
   const { activeUnit, unitMeta } = useActiveUnit()
   const { openUpload } = useOutletContext<{ openUpload: () => void }>()
+  const game = useGame()
   const [data, setData] = useState<any | null>(null)
   const [error, setError] = useState('')
   const [busyKey, setBusyKey] = useState('')
@@ -33,7 +37,7 @@ export default function Dashboard() {
 
   const load = useCallback(() => {
     setError('')
-    get('/dashboard').then((d) => { setData(d); setNow(new Date()) }).catch((e) => setError(e.message))
+    get('/dashboard').then((d) => { setData(d); setGame(d.game); setNow(new Date()) }).catch((e) => setError(e.message))
   }, [])
 
   useEffect(() => {
@@ -74,14 +78,15 @@ export default function Dashboard() {
     try {
       const plan = await post('/plan/pause', { date: data.plan.date, paused: !data.plan.paused })
       setData((prev: any) => ({ ...prev, plan }))
-      toast(plan.paused ? 'Plan paused for today' : 'Plan resumed')
+      toast(plan.paused ? 'Plan paused for today. Your streak is protected.' : 'Plan resumed')
+      load()
     } catch (e: any) {
       toast(e.message || 'Could not update plan', 'error')
     }
   }
 
   if (error) return <div className="page"><div className="card"><ErrorState message={error} onRetry={load} /></div></div>
-  if (!data) return <DashboardSkeleton />
+  if (!data || !game) return <DashboardSkeleton />
 
   const plan = data.plan
   const sessions = data.sessions || []
@@ -120,10 +125,12 @@ export default function Dashboard() {
           </p>
         </div>
         <div className="dash-greeting-actions">
-          <span className="chip"><Flame style={{ color: 'var(--orange)' }} /> {data.stats.streak} day streak</span>
           <span className="chip"><Clock /> {plan.total_minutes ? `${plan.total_minutes} min plan` : 'Rest day'}</span>
         </div>
       </div>
+
+      <SessionCard game={game} />
+      <Momentum game={game} />
 
       <div className="dash-hero-grid">
         <motion.section className={cls('nextup-card', activeUnit === 'unit3' && 'u3-hero')} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', bounce: 0.08, duration: 0.55 }}>
@@ -252,10 +259,11 @@ export default function Dashboard() {
         </motion.section>
       </div>
 
+
       <div className="stats-grid">
         <div className="card stat-card">
           <div className="stat-icon orange"><Flame /></div>
-          <div><div className="stat-value">{data.stats.streak} day{data.stats.streak === 1 ? '' : 's'}</div><div className="stat-label">Study streak</div></div>
+          <div><div className="stat-value">{game.streak.best} day{game.streak.best === 1 ? '' : 's'}</div><div className="stat-label">Best streak</div></div>
         </div>
         <div className="card stat-card">
           <div className="stat-icon blue"><GraduationCap /></div>

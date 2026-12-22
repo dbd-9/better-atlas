@@ -164,7 +164,7 @@ The **sidebar divides Unit 3 and Unit 4 into two dedicated tabs** (purple for Un
 
 | Page | What it does |
 |---|---|
-| **Overview** | Unit-scoped greeting (neutral when no name is set), next session countdown for the active unit (or an **Add exam dates** prompt when none are scheduled), today’s ≤ 60 minute plan (with a quick toggle for all tasks), streak, module progress, **Study log**, active unit grade card, continue-learning, recent practice and files. Matching plan tasks tick automatically. |
+| **Overview** | Unit-scoped greeting (neutral when no name is set), next session countdown for the active unit (or an **Add exam dates** prompt when none are scheduled), today’s ≤ 60 minute plan (with a quick toggle for all tasks), **streak, daily quests, level and badges**, module progress, **Study log**, active unit grade card, continue-learning, recent practice and files. Matching plan tasks tick automatically. |
 | **Library** | Apple Finder-inspired split layout with color-coded sidebar & mobile rails, collapsible **Folder** view and sortable 6-column **List** view, bottom Path Bar, client + server **SHA-256 duplicate protection**, **ZIP archive contents explorer** + pack filter, and **universal Inbox textbooks** searchable from any unit. **PDFs open in a built-in PDF.js viewer** with **Extracted text** and **Re-index text** controls. Fresh installs start empty. |
 | **Learn** | 13 short modules (55 bite-size cards) and 17 examiner-report insights across Units 3 & 4, filtered to the active unit tab (with a quick switch for all modules). Each card has a quick check. |
 | **Practice** | Unit-scoped workspace grid: **Unit 4** highlights Flowchart builder, Test Plan lab, Python lab (mini IDE) and Exam questions (15 past-paper scenarios + generated papers); **Unit 3** highlights the four dedicated workspaces (PID, Gantt & cost, Checkpoint report, Sponsor email). Traps and Flashcards work across both units. Every check returns **1–10** with specific fixes and saves the attempt. |
@@ -199,7 +199,48 @@ Add the dates and rooms you know in **Settings → Exam sessions** (or via the d
 - Hard-capped at **60 minutes/day** (adjustable between 15 and 60 in Settings).
 - Outside dated exam sessions the plan mixes ~60% Unit 4 / 40% Unit 3; around dated Unit 4 sessions it focuses on Unit 4 recap, and between Unit 4 and Unit 3 sessions on Unit 3. Without dates it simply builds a balanced Units 3 & 4 plan.
 - Miss a day or pause today? Nothing piles up — the plan is generated fresh per day.
-- Tasks tick off and feed your streak; every check, lesson completion and flashcard review also counts.
+- Matching tasks tick automatically once the work is done. Ticking a task by hand is only a reminder and earns no XP.
+
+### Streaks, XP and quests
+
+Everything is worked out by replaying the local study log (`backend/app/game.py`), so past study counts and points can’t drift from the work behind them.
+
+| Earns XP | Amount |
+|---|---|
+| Rate a flashcard (any rating, once per card per day) | 5 |
+| Avoid an examiner trap (once per trap per day) | 8, plus 4 the first time; a wrong answer earns 2 |
+| Every 5 traps right in a row | 10 |
+| Check your work (3/10 or better, once per scenario per day) | 10 |
+| Raise your best score on a scenario | 4 per mark gained |
+| Finish a module / fix a past mistake | 40 / 10 |
+| Finish a daily quest | 15 |
+| Finish all three quests | a chest worth 20–100 |
+| Reach the 60 XP daily goal | 10 |
+
+- **Streak:** 20 XP keeps it going. Every 5 streak days earns a freeze (up to 2) that covers a missed day automatically. Paused days and exam days never break it, and coming back after losing one earns 15 XP.
+- **Quests:** three a day: recall, the lab you have passed least often, and a stretch. Once a unit’s last exam has passed, its labs stop appearing.
+- **Tutor questions earn nothing**, and neither does repeating the same card, trap or score on the same day.
+
+### Focus blocks
+
+| | Quick bursts | Deep session |
+|---|---|---|
+| Length | 15 or 20 minutes | 25 minutes + 5 break, or 50 + 10 (20 after every fourth block) |
+| Pays | 15, 20, 30, then 40 coins per 15 minutes | 25 or 50 coins × 1, 1.25, 1.5, 2 |
+| To keep the bonus | Leave 45 minutes between bursts | Take the whole break, then start within 15 minutes |
+
+A block pays only if at least 10 XP of work was saved during it, and up to 300 minutes a day. The timer keeps running if you close the tab.
+
+### Coins and the Arcade
+
+XP measures study and can’t be bought or gambled. **Coins** come from study, quests, blocks and random lucky drops (about one action in seven; twice as likely on new cards, first-time traps and lab checks).
+
+- **Reels and the Climb** need a play, earned every 10 XP, and take any stake up to all in. **Luck** rises with study and falls with each play. It moves the average return from 75% to 98%, so the games never pay better than studying. The odds shown are the real ones.
+- **Back yourself** bets up to 250 coins on your next traps, check or block, at odds in your favour. Each bet is available once a day.
+- **Shop:** double coins, streak freezes, effect and sound packs, and real-life treats you price yourself.
+- The games shut during focus blocks and from 23:00 to 06:00. Change or switch off the closing time, sound and effects at the bottom of the Arcade page. Effects also follow the device’s reduced-motion setting.
+
+There is no real money anywhere in Atlas.
 
 ---
 
@@ -350,7 +391,7 @@ Sidebar → **Post-exam review** (`/review`) is a calm, question-first workflow 
 
 - **Add mistakes → Read my paper with AI**: with Online mode and a configured provider, Atlas sends the uploaded text + notes with your chosen model and effort and asks for up to 6 strict-JSON mistake cards **written in the second person**, quoting evidence. Routes/lesson IDs are sanitised server-side; failures fall back gracefully.
 - **Offline mode** shows a clear note and an **AI settings** button; **Online without a key** explains how to add one. Manual mistake cards work either way.
-- Each card shows **What you did → Why it cost marks → How to fix it** (collapsible; starts collapsed). Status buttons switch **Not fixed → Practising → Fixed**, updating `x of y fixed`, marks recovered, and the study streak. Uploaded reviews have **Remove review**.
+- Each card shows **What you did → Why it cost marks → How to fix it** (collapsible; starts collapsed). Status buttons switch **Not fixed → Practising → Fixed**, updating `x of y fixed`, marks recovered, and your XP. Uploaded reviews have **Remove review**.
 - **Manual mistake form**: what you did, topic, marks lost, severity, linked practice, exact evidence, why marks were lost and how to fix it.
 
 ### Existing profiles and the sample dataset
@@ -499,7 +540,8 @@ atlas/
         revision-guide/
           SKILL.md        Atlas Revision Guide active teaching skill loaded by Tutor
       progress.py         persistent progress summaries, flashcard stats & auto-ticking plan tasks
-      planner.py          grades (totals or breakdowns), countdowns, daily plan, streak
+      planner.py          grades (totals or breakdowns), countdowns, daily plan
+      game.py             XP, coins, streaks, quests, focus blocks and badges replayed from the logs
       config.py           .env loading, paths, preview overrides, limits
     tests/                pytest suite (setup, providers, AI settings, AI/skill, library, past papers,
                           graders, generators, review, progress, API)
@@ -515,7 +557,7 @@ atlas/
                           TrapsLab, FlashcardsLab
       styles.css          design tokens + shell + dashboard + sidebar collapse + mode pill
       pages.css           page/lab/review/PDF/exam-question/settings styles + responsive rules
-    e2e/                  Playwright specs (setup, unit-tabs, library, exam-bank, checklists, restore, undo, flowchart-scroll)
+    e2e/                  Playwright specs (setup, unit-tabs, library, exam-bank, checklists, restore, undo, flowchart-scroll, game, focus, arcade)
     playwright.config.ts  chromium desktop, webkit phone (dark), firefox compact (reduced motion)
   seed_assets/            bundled files used by the legacy/demo fixture (not copied on fresh installs)
   scripts/start.py        cross-platform launcher (+ --preview isolation)
@@ -574,4 +616,4 @@ npm run build
 - **MPP** is a best-effort readable string extract; **Project XML** gets full task/resource parsing. `.pub` and legacy `.doc/.ppt` are inventoried/downloadable but not parsed.
 - **Browser uploads** are sent one file at a time within a pack; for very large collections use the `materials/` inbox folder.
 - **Single profile:** one learner profile per data directory; there is no multi-user authentication. Exam session dates start blank so each learner enters their own timetable.
-- **No audio** anywhere, by design. **Units 3 & 4 only** — other coursework units are parked in Inbox.
+- **Sound effects only:** no spoken audio or recorded lessons, and effects can be switched off on the Arcade page. **Units 3 & 4 only** — other coursework units are parked in Inbox.

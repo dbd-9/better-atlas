@@ -130,6 +130,22 @@ CREATE TABLE IF NOT EXISTS activity_log (
     created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS coin_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind TEXT NOT NULL,
+    amount INTEGER NOT NULL,
+    detail TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS focus_blocks (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    mode TEXT NOT NULL,
+    minutes INTEGER NOT NULL,
+    started_at TEXT NOT NULL,
+    stopped_at TEXT
+);
+
 CREATE TABLE IF NOT EXISTS conversations (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     title TEXT NOT NULL,

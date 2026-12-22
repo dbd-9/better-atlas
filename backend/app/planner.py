@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from typing import Any
 
 from .db import get_content, get_setting
@@ -251,23 +251,6 @@ def next_session(conn: sqlite3.Connection, now: datetime | None = None) -> dict[
             s["is_live"] = start <= now <= end
             return s
     return None
-
-
-def study_streak(conn: sqlite3.Connection) -> int:
-    dates: set[str] = {r["date"] for r in conn.execute("SELECT DISTINCT date FROM plan_completions").fetchall()}
-    for r in conn.execute("SELECT created_at FROM activity_log").fetchall():
-        try:
-            dt = datetime.fromisoformat(r["created_at"]).astimezone()
-            dates.add(dt.strftime("%Y-%m-%d"))
-        except Exception:
-            continue
-    today = date.today()
-    streak = 0
-    cursor = today if today.isoformat() in dates else today - timedelta(days=1)
-    while cursor.isoformat() in dates:
-        streak += 1
-        cursor -= timedelta(days=1)
-    return streak
 
 
 def lesson_progress_map(conn: sqlite3.Connection) -> dict[str, dict[str, Any]]:

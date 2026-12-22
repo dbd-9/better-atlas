@@ -15,6 +15,7 @@ from ..db import (
     now_iso,
 )
 from ..exam_papers import attach_paper_documents
+from ..game import latest_reward
 from ..generators import generate_bundle
 from ..graders import grade_flowchart, grade_testplan, grade_u3_task
 from ..past_papers import check_papers, public_past_papers
@@ -60,7 +61,7 @@ def check_flowchart(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
         feedback = grade_flowchart(scenario, nodes, edges)
         info = _save_attempt(conn, "flowchart", scenario_id, feedback["score"], {"nodes": nodes, "edges": edges}, feedback, scenario.get("unit_id", "unit4"))
         plan_completed = complete_for_check(conn, "flowchart", scenario_id, feedback["score"])
-        return {**feedback, "attempt": info, "scenario_id": scenario_id, "plan_completed": plan_completed}
+        return {**feedback, "attempt": info, "scenario_id": scenario_id, "plan_completed": plan_completed, "reward": latest_reward(conn)}
 
 
 @router.get("/api/practice/testplan/scenarios")
@@ -86,7 +87,7 @@ def check_testplan(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
         feedback = grade_testplan(scenario, rows)
         info = _save_attempt(conn, "testplan", scenario_id, feedback["score"], {"rows": rows}, feedback, scenario.get("unit_id", "unit4"))
         plan_completed = complete_for_check(conn, "testplan", scenario_id, feedback["score"])
-        return {**feedback, "attempt": info, "scenario_id": scenario_id, "plan_completed": plan_completed}
+        return {**feedback, "attempt": info, "scenario_id": scenario_id, "plan_completed": plan_completed, "reward": latest_reward(conn)}
 
 
 @router.get("/api/practice/python/scenarios")
@@ -130,7 +131,7 @@ def python_check(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
         feedback = grade_python(scenario, code)
         info = _save_attempt(conn, "python", scenario_id, feedback["score"], {"code": code}, feedback, scenario.get("unit_id", "unit4"))
         plan_completed = complete_for_check(conn, "python", scenario_id, feedback["score"])
-        return {**feedback, "attempt": info, "scenario_id": scenario_id, "plan_completed": plan_completed}
+        return {**feedback, "attempt": info, "scenario_id": scenario_id, "plan_completed": plan_completed, "reward": latest_reward(conn)}
 
 
 @router.get("/api/practice/u3/tasks")
@@ -156,7 +157,7 @@ def u3_check(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
         feedback = grade_u3_task(task_id, fields)
         info = _save_attempt(conn, "u3", task_id, feedback["score"], {"fields": fields}, feedback, "unit3")
         plan_completed = complete_for_check(conn, "u3", task_id, feedback["score"])
-        return {**feedback, "attempt": info, "task_id": task_id, "plan_completed": plan_completed}
+        return {**feedback, "attempt": info, "task_id": task_id, "plan_completed": plan_completed, "reward": latest_reward(conn)}
 
 
 @router.get("/api/practice/traps")
@@ -189,7 +190,7 @@ def answer_trap(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
         )
         log_activity(conn, "trap", f"{trap_id} · {'correct' if correct else 'retry'}", trap["unit_id"])
         plan_completed = complete_for_traps(conn)
-        return {"correct": correct, "correct_index": trap["answer"], "explain": trap["explain"], "source": trap.get("source", ""), "attempts": prev_attempts + 1, "plan_completed": plan_completed}
+        return {"correct": correct, "correct_index": trap["answer"], "explain": trap["explain"], "source": trap.get("source", ""), "attempts": prev_attempts + 1, "plan_completed": plan_completed, "reward": latest_reward(conn)}
 
 
 def _sm2(ease: float, interval: float, rating: str) -> tuple[float, float, int]:
@@ -264,6 +265,7 @@ def review_flashcard(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
             "card_id": card_id, "ease": round(new_ease, 2), "interval_days": round(new_interval, 2), "due": due,
             "reviews": reviews, "lapses": lapses, "plan_completed": plan_completed,
             "reviewed_today": fc_stats["reviewed_today"], "reviewed_total": fc_stats["reviewed_total"],
+            "reward": latest_reward(conn),
         }
 
 

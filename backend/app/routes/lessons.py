@@ -12,6 +12,7 @@ from ..db import (
     log_activity,
     now_iso,
 )
+from ..game import latest_reward
 from ..planner import (
     lesson_progress_map,
 )
@@ -100,7 +101,8 @@ def update_lesson_progress(lesson_id: str, body: dict[str, Any] = Body(...)) -> 
             log_activity(conn, "lesson_completed", lesson["title"], lesson["unit_id"])
         plan_completed = complete_for_lesson(conn, lesson_id) if completed else []
         row = conn.execute("SELECT * FROM lesson_progress WHERE lesson_id=?", (lesson_id,)).fetchone()
-        return {"progress": dict(row), "plan_completed": plan_completed}
+        reward = latest_reward(conn) if completed and not prev_completed else None
+        return {"progress": dict(row), "plan_completed": plan_completed, "reward": reward}
 
 
 @router.get("/api/insights")

@@ -40,6 +40,8 @@ export async function api<T = any>(path: string, opts: RequestOptions = {}): Pro
     const detail = typeof data === 'object' && data?.detail ? data.detail : `Request failed (${res.status})`
     throw new ApiError(res.status, typeof detail === 'string' ? detail : JSON.stringify(detail))
   }
+  // Study routes say what the action earned; RewardHost and the streak chip listen for it.
+  if (data?.reward) window.dispatchEvent(new CustomEvent('atlas:reward', { detail: data.reward }))
   return data as T
 }
 

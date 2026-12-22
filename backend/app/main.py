@@ -16,7 +16,7 @@ from .config import (
 from .db import (
     get_db,
 )
-from .routes import core, lessons, library, practice, review, tutor
+from .routes import arcade, core, lessons, library, practice, review, tutor
 from .security import RequestGuard
 from .seed import init_db
 
@@ -35,7 +35,7 @@ app = FastAPI(title="Atlas — Units 3 & 4 Learning Hub", version=APP_VERSION, l
 app.add_middleware(RequestGuard)
 
 
-for _module in (core, lessons, practice, library, tutor, review):
+for _module in (core, lessons, practice, library, tutor, review, arcade):
     app.include_router(_module.router)
 
 

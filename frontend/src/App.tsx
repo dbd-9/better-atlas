@@ -15,6 +15,7 @@ import Tutor from './pages/Tutor'
 import Grades from './pages/Grades'
 import Settings from './pages/Settings'
 import HoldMyHand from './pages/HoldMyHand'
+import Arcade from './pages/Arcade'
 
 import { get } from './api'
 import { ErrorState, Spinner } from './components/ui'
@@ -68,6 +69,7 @@ export default function App() {
                 <Route path="/tutor" element={<Tutor />} />
                 <Route path="/holdmyhand" element={<HoldMyHand />} />
                 <Route path="/grades" element={<Grades />} />
+                <Route path="/arcade" element={<Arcade />} />
                 <Route path="/settings" element={<Settings />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Route>

@@ -1,0 +1,224 @@
+/* Streaks, XP, quests and rewards */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Top bar */
+.streak-chip {
+  display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 11px; border-radius: 999px;
+  background: var(--surface-3); color: var(--text-2); font-size: 12px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.streak-chip svg { width: 14px; height: 14px; }
+.streak-chip.safe { background: var(--orange-soft); color: var(--orange); }
+.streak-chip.safe svg { fill: currentColor; }
+.streak-chip small { font-size: 11px; font-weight: 600; opacity: 0.85; }
+
+/* Overview card */
+.momentum {
+  display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.2fr) minmax(190px, 0.7fr);
+  margin-bottom: 18px;
+}
+.momentum > div { padding: 20px 22px; min-width: 0; }
+.momentum > div + div { border-left: 1px solid var(--border); }
+.momentum h2 { display: flex; align-items: center; gap: 7px; font-size: 19px; }
+.momentum h3 { font-size: 13px; color: var(--text-2); letter-spacing: -0.01em; margin-bottom: 8px; }
+.momentum-today { display: flex; align-items: center; gap: 20px; }
+.momentum-streak { min-width: 0; }
+.momentum-streak p { font-size: 13px; color: var(--text-2); margin-top: 3px; }
+.flame { width: 20px; height: 20px; color: var(--text-3); flex-shrink: 0; }
+.flame.lit { color: #ff8a00; fill: #ffb340; }
+
+.goal-ring { position: relative; width: 108px; height: 108px; flex-shrink: 0; }
+.goal-ring svg { width: 100%; height: 100%; }
+.goal-ring circle { fill: none; stroke: var(--surface-3); stroke-width: 9; }
+.goal-ring .goal-ring-fill { stroke: #ff9500; stroke-linecap: round; }
+.goal-ring.full .goal-ring-fill { stroke: #34a853; }
+.goal-ring > div { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.goal-ring strong { font-size: 25px; line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.goal-ring small { font-size: 11px; color: var(--text-2); margin-top: 3px; }
+
+.momentum-week { display: flex; gap: 6px; list-style: none; margin: 12px 0 10px; }
+.momentum-week li { position: relative; display: grid; justify-items: center; gap: 2px; }
+.momentum-week li > span:first-child { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-3); color: var(--text-3); }
+.momentum-week svg { width: 13px; height: 13px; }
+.momentum-week small { font-size: 10.5px; color: var(--text-3); }
+.momentum-week .done > span:first-child { background: #ff9500; color: #fff; }
+.momentum-week .frozen > span:first-child { background: var(--accent-soft); color: var(--accent-text); }
+.momentum-week .today > span:first-child { background: transparent; border: 2px dashed var(--border-strong); }
+.momentum-freezes { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text-2); }
+.momentum-freezes svg { width: 13px; height: 13px; color: var(--accent-text); }
+
+.quest { display: flex; align-items: center; gap: 10px; padding: 7px 8px; margin: 0 -8px; border-radius: 10px; color: var(--text); font-size: 13.5px; font-weight: 550; }
+.quest:hover { background: var(--surface-2); }
+.quest-tick { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--border-strong); display: grid; place-items: center; flex-shrink: 0; }
+.quest-tick svg { width: 12px; height: 12px; }
+.quest.done { color: var(--text-2); }
+.quest.done .quest-tick { background: #248a3d; border-color: transparent; color: #fff; }
+.quest-title { flex: 1; min-width: 0; }
+.quest-count { font-size: 12px; font-weight: 650; color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.quest-go { width: 15px; height: 15px; color: var(--text-3); }
+.quest-chest { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 12.5px; color: var(--text-2); }
+.quest-chest svg { width: 16px; height: 16px; flex-shrink: 0; }
+.quest-chest.opened, .quest-chest.opened b { color: var(--orange); }
+
+.momentum-level > strong { display: block; font-size: 19px; letter-spacing: -0.03em; line-height: 1.2; margin-bottom: 10px; }
+.momentum-level > small { display: block; margin-top: 6px; font-size: 12px; color: var(--text-2); }
+.momentum-closest { font-size: 12px; color: var(--text-2); margin-top: 8px; }
+.momentum-level .btn { margin-top: 12px; }
+
+.badges-modal { width: min(680px, 100%); }
+.badge-grid { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; padding: 4px 22px 22px; overflow-y: auto; }
+.badge-tile { display: flex; gap: 11px; padding: 12px; border-radius: 14px; background: var(--surface-2); }
+.badge-tile strong { display: block; font-size: 13.5px; }
+.badge-tile small { display: block; font-size: 12px; color: var(--text-2); line-height: 1.35; }
+.badge-medal { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0; background: var(--surface-3); color: var(--text-3); }
+.badge-medal svg { width: 16px; height: 16px; }
+.badge-tile.earned .badge-medal { background: linear-gradient(150deg, #ffc266, #e08600); color: #fff; }
+.badge-tile .badge-earned { color: var(--orange); font-weight: 650; }
+
+/* Rewards */
+.reward-host { position: fixed; top: calc(var(--topbar-h) + 10px); left: 0; right: 0; z-index: 210; display: grid; justify-items: center; gap: 8px; padding: 0 12px; pointer-events: none; }
+.reward-pop, .reward-card { background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-lg); }
+/* One cell each, so a new reward replaces the last in place instead of stacking under it. */
+.reward-card { grid-area: 1 / 1; }
+.reward-pop { grid-area: 2 / 1; white-space: nowrap; display: flex; align-items: center; gap: 9px; padding: 7px 15px; border-radius: 99px; font-size: 13px; }
+.reward-pop strong { color: var(--orange); font-variant-numeric: tabular-nums; }
+.reward-pop span { color: var(--text-2); font-weight: 600; }
+.reward-card { position: relative; display: flex; align-items: center; gap: 14px; padding: 14px 18px 14px 14px; border-radius: 20px; width: min(430px, 100%); }
+.reward-icon { width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; flex-shrink: 0; color: #fff; background: linear-gradient(150deg, #ffb340, #e08600); }
+.reward-card.level .reward-icon, .reward-card.freeze .reward-icon { background: linear-gradient(150deg, #47a6ff, #0064c8); }
+.reward-card.goal .reward-icon, .reward-card.quest .reward-icon { background: linear-gradient(150deg, #4cc46c, #1f8a3b); }
+.reward-card.badge .reward-icon { background: linear-gradient(150deg, #a497ff, #6e5ce6); }
+.reward-icon svg { width: 22px; height: 22px; }
+.reward-body { flex: 1; min-width: 0; }
+.reward-body > strong { font-size: 15.5px; letter-spacing: -0.02em; }
+.reward-body ul { list-style: none; margin-top: 3px; font-size: 12.5px; color: var(--text-2); }
+.reward-body b { margin-left: 6px; color: var(--text); }
+.reward-xp { font-size: 15px; font-weight: 750; color: var(--orange); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.reward-pop .rare { color: var(--accent-text); }
+.reward-pop em { font-style: normal; font-weight: 750; color: #fff; background: linear-gradient(90deg, #c04a00, #c90014); border-radius: 99px; padding: 1px 9px; }
+.reward-card.drop .reward-icon { background: linear-gradient(150deg, #c77dff, #7b2ff7); }
+.reward-card.bet_lost .reward-icon { background: var(--surface-3); color: var(--text-2); }
+.reward-card.chest .reward-icon { animation: chest-rattle 0.7s 0.15s; }
+@keyframes chest-rattle { 0%, 100% { transform: none; } 15%, 45%, 75% { transform: rotate(-13deg) scale(1.08); } 30%, 60% { transform: rotate(13deg) scale(1.14); } }
+.reward-sum { display: grid; justify-items: end; gap: 2px; }
+.reward-host .coin-amount, .coin-amount { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; color: var(--gold); font-variant-numeric: tabular-nums; }
+.coin-amount svg { width: 14px; height: 14px; }
+:root { --gold: #8a6100; --gold-soft: rgba(242, 169, 0, 0.16); }
+[data-theme="dark"] { --gold: #ffcf4a; --gold-soft: rgba(255, 207, 74, 0.14); }
+
+/* Full-screen moments. All of these ignore the pointer so they can never block an answer. */
+.fx-layer { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 230; pointer-events: none; }
+.heat-glow { position: fixed; inset: 0; z-index: 205; pointer-events: none; transition: opacity 0.8s; box-shadow: inset 0 0 70px rgba(255, 122, 0, 0.55), inset 0 0 14px rgba(255, 170, 40, 0.8); }
+.takeover { position: fixed; inset: 0; z-index: 220; pointer-events: none; display: grid; place-items: center; overflow: hidden; background: radial-gradient(circle, rgba(6, 18, 38, 0.86), rgba(6, 18, 38, 0.5)); }
+.takeover > div { position: relative; }
+.takeover > div { display: grid; justify-items: center; text-align: center; color: #fff; }
+.takeover strong { font-size: clamp(46px, 11vw, 104px); line-height: 1; letter-spacing: -0.05em; }
+.takeover div span { font-size: clamp(20px, 4vw, 34px); font-weight: 650; color: #ffcf4a; margin-top: 8px; }
+.takeover-rays { position: absolute; left: 50%; top: 50%; margin: -90vmax; width: 180vmax; height: 180vmax; border-radius: 50%; background: repeating-conic-gradient(rgba(255, 207, 74, 0.13) 0 9deg, transparent 9deg 20deg); animation: spin 26s linear infinite; }
+
+/* Coins and timer in the top bar */
+.coin-chip, .session-chip { display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 11px; border: 0; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.coin-chip { background: var(--gold-soft); color: var(--gold); }
+.coin-chip svg, .session-chip svg { width: 14px; height: 14px; }
+.coin-chip small { font-size: 11px; }
+.coin-chip.boosted { background: linear-gradient(90deg, #ffcf4a, #ff9500); color: #3a2300; }
+.coin-bump { display: inline-block; animation: coin-bump 0.45s 0.6s var(--spring); }
+@keyframes coin-bump { 40% { transform: scale(1.3); } }
+.session-chip { background: #1b7a34; color: #fff; }
+.session-chip.rest { background: var(--accent-soft); color: var(--accent-text); }
+.session-chip.ready, .btn.pulse { animation: ready-pulse 1.6s infinite; }
+.session-chip.ready { background: #b84700; color: #fff; }
+@keyframes ready-pulse { 0% { box-shadow: 0 0 0 0 rgba(255, 122, 0, 0.55); } 70%, 100% { box-shadow: 0 0 0 11px rgba(255, 122, 0, 0); } }
+
+/* Overview: bursts and deep sessions */
+.session-card { margin-bottom: 18px; }
+.session-card h2 { display: flex; align-items: center; gap: 7px; font-size: 19px; }
+.session-card h2 svg { width: 18px; height: 18px; color: #ff9500; }
+.session-card p { font-size: 13px; color: var(--text-2); margin-top: 3px; }
+.session-card.idle { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.session-half { padding: 20px 22px; display: flex; flex-direction: column; min-width: 0; }
+.session-half + .session-half { border-left: 1px solid var(--border); }
+.ladder { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); align-items: end; gap: 6px; margin: 14px 0; }
+.ladder li { display: grid; justify-items: center; align-content: center; gap: 1px; border-radius: 11px; background: var(--surface-2); color: var(--text-2); font-size: 13px; height: 62px; }
+.ladder li:nth-child(2) { height: 68px; }
+.ladder li:nth-child(3) { height: 76px; }
+.ladder li:nth-child(4) { height: 86px; }
+.ladder svg { width: 14px; height: 14px; }
+.ladder small { font-size: 10.5px; }
+.ladder .done { background: #1b7a34; color: #fff; }
+.ladder .next { background: var(--gold-soft); color: var(--gold); outline: 2px solid var(--gold); }
+.session-card .session-wait { display: flex; align-items: center; gap: 6px; margin: 0 0 10px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.session-wait svg { width: 14px; height: 14px; }
+.session-plan { display: flex; align-items: center; gap: 4px; height: 86px; margin: 14px 0; color: var(--text-3); }
+.session-plan span { flex: 1; display: flex; align-items: center; gap: 4px; }
+.session-plan span:last-child { flex: 0.8; }
+.session-plan i { flex: 1; font-style: normal; font-size: 13px; font-weight: 700; text-align: center; padding: 9px 0; border-radius: 10px; background: var(--accent-soft); color: var(--accent-text); }
+.session-plan svg { width: 14px; height: 14px; flex-shrink: 0; }
+.session-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: auto; }
+.start-block { display: grid; justify-items: center; align-content: center; gap: 1px; min-height: 74px; padding: 9px 8px; border-radius: 14px; border: 1px solid var(--border-strong); background: var(--surface); transition: transform 0.16s var(--spring), border-color 0.16s, box-shadow 0.16s; }
+.start-block:hover:not(:disabled) { transform: translateY(-2px); border-color: #ff9500; box-shadow: var(--shadow-md); }
+.start-block:active:not(:disabled) { transform: scale(0.97); }
+.start-block strong { font-size: 16px; }
+.start-block span { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 700; color: var(--gold); }
+.start-block span svg { width: 13px; height: 13px; }
+.start-block small { font-size: 11.5px; color: var(--text-2); }
+.session-notify { grid-column: 1 / -1; display: flex; justify-content: center; align-items: center; gap: 7px; border: 0; border-top: 1px solid var(--border); background: transparent; padding: 11px; font-size: 12.5px; font-weight: 600; color: var(--accent-text); }
+.session-notify svg { width: 14px; height: 14px; flex-shrink: 0; }
+.session-card:not(.idle) { display: flex; align-items: center; gap: 22px; padding: 18px 22px; }
+.session-clock { display: grid; justify-items: center; min-width: 116px; }
+.session-clock strong { font-size: 40px; line-height: 1; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
+.session-clock small { font-size: 12px; color: var(--text-2); margin-top: 4px; }
+.session-main { flex: 1; min-width: 0; }
+.session-main .progress { margin-top: 10px; }
+.session-actions { display: grid; gap: 6px; justify-items: stretch; }
+.session-card.running { box-shadow: 0 0 0 2px #ff9500, var(--shadow-md); }
+.leave-modal { width: min(420px, 100%); padding: 26px; text-align: center; }
+.leave-modal h2 { font-size: 21px; }
+.leave-modal p { color: var(--text-2); margin-top: 8px; }
+.leave-actions { display: grid; gap: 8px; margin-top: 20px; }
+
+/* In-lab */
+.run-chip.hot { background: var(--orange-soft); color: var(--orange); border-color: transparent; }
+.round-reward { display: grid; justify-items: center; gap: 10px; margin-top: 4px; }
+.round-reward .btn { max-width: 100%; white-space: normal; height: auto; min-height: 32px; }
+.round-xp { font-size: 17px; font-weight: 750; color: var(--orange); }
+
+@media (max-width: 1180px) {
+  .momentum { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .momentum > .momentum-level { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--border); }
+}
+@media (max-width: 760px) {
+  .momentum { grid-template-columns: minmax(0, 1fr); }
+  .momentum > div { padding: 18px; }
+  .momentum > div + div { border-left: 0; border-top: 1px solid var(--border); }
+  .streak-chip small { display: none; }
+}
+@media (max-width: 760px) {
+  .session-card.idle { grid-template-columns: minmax(0, 1fr); }
+  .session-half { padding: 18px; }
+  .session-half + .session-half { border-left: 0; border-top: 1px solid var(--border); }
+  .session-card:not(.idle) { flex-direction: column; align-items: stretch; text-align: center; gap: 14px; }
+  .session-card:not(.idle) h2 { justify-content: center; }
+  .session-plan { height: auto; }
+  .coin-chip small { display: none; }
+}
+@media (max-width: 520px) {
+  .reward-pop { font-size: 12px; gap: 7px; padding: 7px 12px; flex-wrap: wrap; justify-content: center; border-radius: 18px; max-width: 100%; }
+  .coin-chip, .session-chip { padding: 0 8px; }
+  /* Mid-block, the timer matters more than search and mode. */
+  .session-chip ~ .mode-chip, .topbar-right:has(.session-chip) .cmdk-btn, .topbar-right .icon-btn[aria-label="Upload"] { display: none; }
+  .streak-chip { padding: 0 8px; }
+  .momentum-today { gap: 14px; }
+  .goal-ring { width: 84px; height: 84px; }
+  .goal-ring strong { font-size: 20px; }
+  .goal-ring small { font-size: 10px; }
+  .momentum-week { gap: 3px; }
+  .momentum-week li > span:first-child { width: 21px; height: 21px; }
+}
+/* The sidebar has its own theme button, so the smallest phones give this space to the streak. */
+@media (max-width: 400px) {
+  .topbar-right .icon-btn[aria-label="Toggle theme"], .topbar-right:has(.session-chip) .coin-chip { display: none; }
+}
+@media (max-width: 350px) {
+  .topbar-right .cmdk-btn { display: none; }
+}

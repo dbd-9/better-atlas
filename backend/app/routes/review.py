@@ -21,6 +21,7 @@ from ..db import (
     log_activity,
     now_iso,
 )
+from ..game import latest_reward
 from ..ingestion import (
     StorageLimitError,
     create_pack,
@@ -226,7 +227,8 @@ def update_review_mistake(mistake_id: int, body: dict[str, Any] = Body(...)) -> 
             unit_id = conn.execute("SELECT unit_id FROM exam_reviews WHERE id=?", (row["review_id"],)).fetchone()
             log_activity(conn, "review_mistake", f"{fields['question'][:60]} → {fields['status']}", unit_id["unit_id"] if unit_id else "")
         updated = conn.execute("SELECT * FROM review_mistakes WHERE id=?", (mistake_id,)).fetchone()
-        return {"mistake": dict(updated), "payload": review_payload(conn)}
+        reward = latest_reward(conn) if fields["status"] != row["status"] else None
+        return {"mistake": dict(updated), "payload": review_payload(conn), "reward": reward}
 
 
 @router.delete("/api/review/mistakes/{mistake_id}")

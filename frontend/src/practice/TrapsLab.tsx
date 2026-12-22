@@ -1,11 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowLeft, ArrowRight, Check, CheckCircle2, RotateCcw, Target, Trophy, X, XCircle, Zap } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, Flame, RotateCcw, Target, Trophy, X, XCircle, Zap } from 'lucide-react'
 import { get, post } from '../api'
 import { useToast } from '../components/toast'
 import { ErrorState, Progress, ScoreRing, Spinner } from '../components/ui'
 import { cls, formatWhen, unitLabel } from '../utils'
+import { RoundReward } from '../game/Momentum'
+import type { GameState } from '../game/game'
 
 interface SessionAnswer { selected: number; correct: boolean; correct_index: number; explain: string; source: string }
 
@@ -20,6 +22,8 @@ export default function TrapsLab() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [finished, setFinished] = useState(false)
+  const [xp, setXp] = useState(0)
+  const [game, setGame] = useState<GameState | null>(null)
 
   const load = () => {
     setError('')
@@ -28,7 +32,7 @@ export default function TrapsLab() {
       .then((d) => {
         setTraps(d.traps)
         setProgress(d.progress || {})
-        setIdx(0); setSession({}); setFinished(false)
+        setIdx(0); setSession({}); setFinished(false); setXp(0)
       })
       .catch((e) => setError(e.message))
   }
@@ -53,7 +57,8 @@ export default function TrapsLab() {
       setSession((prev) => ({ ...prev, [trap.id]: { selected: i, correct: r.correct, correct_index: r.correct_index, explain: r.explain, source: r.source } }))
       setProgress((prev) => ({ ...prev, [trap.id]: { correct: r.correct ? 1 : prev[trap.id]?.correct || 0, attempts: r.attempts } }))
       window.dispatchEvent(new CustomEvent('atlas:progress-updated', { detail: { source: 'traps', trap_id: trap.id } }))
-      if (r.correct) toast('Correct — examiner trap avoided')
+      setXp((n) => n + r.reward.xp)
+      setGame(r.reward.game)
       if (r.plan_completed?.length) toast(`Plan task ticked: ${r.plan_completed[0].title}`)
     } catch (e: any) {
       toast(e.message || 'Could not save answer', 'error')
@@ -80,7 +85,7 @@ export default function TrapsLab() {
       setFinished(false)
       setIdx(firstMissed >= 0 ? firstMissed : 0)
     } else {
-      setSession({}); setIdx(0); setFinished(false)
+      setSession({}); setIdx(0); setFinished(false); setXp(0)
     }
   }
 
@@ -117,6 +122,7 @@ export default function TrapsLab() {
           <h2>{correctCount === traps.length ? 'Perfect run — every trap avoided.' : 'Round complete.'}</h2>
           <p>You answered {correctCount} of {answeredCount} correctly on this pass.</p>
           <ScoreRing score={pct} max={100} size={104} subtitle="%" />
+          <RoundReward xp={xp} game={game} />
           <div className="complete-actions">
             {correctCount < answeredCount && <button className="btn btn-primary" onClick={() => restart(true)}><RotateCcw /> Retry missed</button>}
             <button className="btn btn-secondary" onClick={() => restart(false)}><RotateCcw /> Restart all</button>
@@ -127,6 +133,7 @@ export default function TrapsLab() {
           <div className="traps-progress">
             <div className="progress" style={{ flex: 1 }}><span style={{ width: `${traps.length > 1 ? (idx / (traps.length - 1)) * 100 : 100}%` }} /></div>
             <span>Question {idx + 1} of {traps.length} · {correctCount}/{answeredCount || 0} correct</span>
+            {game && game.run >= 2 && <span className={cls('chip run-chip', game.run >= 4 && 'hot')}><Flame /> {game.run} in a row</span>}
           </div>
           <AnimatePresence mode="wait">
             <motion.div key={trap.id} className="card trap-card" initial={{ opacity: 0, x: 18 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -14 }} transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}>

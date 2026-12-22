@@ -22,6 +22,7 @@ from ..db import (
     set_setting,
     today_local,
 )
+from ..game import game_state
 from ..planner import (
     MARK_FIELDS,
     build_plan,
@@ -29,7 +30,6 @@ from ..planner import (
     exam_sessions,
     grades_payload,
     next_session,
-    study_streak,
     unit3_summary,
     unit4_summary,
 )
@@ -197,7 +197,6 @@ def dashboard() -> dict[str, Any]:
             "units": [unit4_summary(conn), unit3_summary(conn)],
             "continue_learning": continue_learning(conn, 3),
             "stats": {
-                "streak": study_streak(conn),
                 "lessons_completed": ps["lessons_completed"],
                 "lessons_total": ps["lessons_total"],
                 "cards_done": ps["cards_done"],
@@ -210,6 +209,7 @@ def dashboard() -> dict[str, Any]:
                 "lessons_today": ps["lessons_today"],
                 "traps_mastered": ps["traps_mastered"],
             },
+            "game": game_state(conn),
             "progress": ps,
             "recent_activity": ps["recent_activity"],
             "recent_files": recent_files,
@@ -225,6 +225,13 @@ def get_progress() -> dict[str, Any]:
     """Persistent study log + derived progress counters."""
     with get_db() as conn:
         return progress_summary(conn)
+
+
+@router.get("/api/game")
+def get_game() -> dict[str, Any]:
+    """XP, streak, quests and badges, replayed from the study log."""
+    with get_db() as conn:
+        return game_state(conn)
 
 
 # ---------------------------------------------------------------------------

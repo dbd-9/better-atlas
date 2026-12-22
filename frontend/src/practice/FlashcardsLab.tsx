@@ -6,6 +6,8 @@ import { get, post } from '../api'
 import { useToast } from '../components/toast'
 import { ErrorState, Progress, Spinner } from '../components/ui'
 import { cls, unitLabel } from '../utils'
+import { RoundReward } from '../game/Momentum'
+import type { GameState } from '../game/game'
 
 const RATINGS = [
   { key: 'again', label: 'Again', hint: 'No idea yet', cls: 'again', keyHint: '1' },
@@ -27,12 +29,14 @@ export default function FlashcardsLab() {
   const [finished, setFinished] = useState(false)
   const [reviewed, setReviewed] = useState(0)
   const [correctish, setCorrectish] = useState(0)
+  const [xp, setXp] = useState(0)
+  const [game, setGame] = useState<GameState | null>(null)
 
   const load = useCallback((u = unit) => {
     setError('')
     setData(null)
     get(`/practice/flashcards?limit=30${u !== 'all' ? `&unit=${u}` : ''}`)
-      .then((d) => { setData(d); setIdx(0); setRevealed(false); setFinished(false); setReviewed(0); setCorrectish(0) })
+      .then((d) => { setData(d); setIdx(0); setRevealed(false); setFinished(false); setReviewed(0); setCorrectish(0); setXp(0) })
       .catch((e) => setError(e.message))
   }, [unit])
 
@@ -71,6 +75,8 @@ export default function FlashcardsLab() {
         reviewed_total: res.reviewed_total ?? prev.reviewed_total,
       } : prev))
       setReviewed((n) => n + 1)
+      setXp((n) => n + res.reward.xp)
+      setGame(res.reward.game)
       if (rating === 'good' || rating === 'easy') setCorrectish((n) => n + 1)
       if (res.plan_completed?.length) toast(`Plan task ticked: ${res.plan_completed[0].title}`)
       window.dispatchEvent(new CustomEvent('atlas:progress-updated', { detail: { source: 'flashcards', card_id: card.id } }))
@@ -135,6 +141,7 @@ export default function FlashcardsLab() {
           <div className="complete-trophy"><Trophy /></div>
           <h2>Review session complete</h2>
           <p>You reviewed {reviewed} card{reviewed === 1 ? '' : 's'} — {correctish} felt solid, {reviewed - correctish} will return sooner.</p>
+          <RoundReward xp={xp} game={game} />
           <div className="complete-actions">
             <button className="btn btn-primary" onClick={() => load()}><RotateCcw /> Load next due cards</button>
           </div>
@@ -191,7 +198,7 @@ export default function FlashcardsLab() {
               </motion.div>
             </AnimatePresence>
           </div>
-          <p className="flashcard-hint">Tip: say the answer out loud before revealing. <kbd>Space</kbd> reveals · <kbd>1</kbd>–<kbd>4</kbd> rate.</p>
+          <p className="flashcard-hint">Every rating earns the same XP, so be honest. <kbd>Space</kbd> reveals · <kbd>1</kbd>–<kbd>4</kbd> rate.</p>
         </>
       )}
     </div>
