@@ -2,10 +2,11 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useOutletContext } from 'react-router-dom'
 import { motion } from 'motion/react'
 import {
-  ArrowRight, BookOpen, Calendar, Check, CheckCircle2, ChevronRight, ClipboardCheck, Clock, Code2, Flame, FolderOpen,
+  ArrowRight, BookOpen, Calendar, Check, CheckCircle2, ChevronRight, ClipboardCheck, Clock, Code2, Compass, Flame, FolderOpen,
   GraduationCap, History, Layers, MapPin, Pause, Play, RotateCcw, Sparkles, Target, Timer, TrendingUp, Upload, Zap,
 } from 'lucide-react'
 import { get, post } from '../api'
+import { useGuidedSession, type GuidedSessionPlan } from '../sessionContext'
 import { useActiveUnit } from '../unitContext'
 import { useToast } from '../components/toast'
 import { ErrorState, LessonIcon, Progress } from '../components/ui'
@@ -28,12 +29,15 @@ export default function Dashboard() {
   const { toast } = useToast()
   const { activeUnit, unitMeta } = useActiveUnit()
   const { openUpload } = useOutletContext<{ openUpload: () => void }>()
+  const { session: guided, startGuidedSession } = useGuidedSession()
   const game = useGame()
   const [data, setData] = useState<any | null>(null)
   const [error, setError] = useState('')
   const [busyKey, setBusyKey] = useState('')
   const [showAllTasks, setShowAllTasks] = useState(false)
   const [now, setNow] = useState(new Date())
+  const [quickMinutes, setQuickMinutes] = useState(45)
+  const [planningQuick, setPlanningQuick] = useState(false)
 
   const load = useCallback(() => {
     setError('')
@@ -102,9 +106,47 @@ export default function Dashboard() {
   const visibleTasks = showAllTasks || unitTasks.length === 0 ? plan.tasks : unitTasks
   const otherTaskCount = plan.tasks.length - unitTasks.length
   const firstIncomplete = unitTasks.find((t: any) => !t.done) || plan.tasks.find((t: any) => !t.done)
-  const startSession = () => {
+  const startSession = async () => {
+    if (guided) { navigate('/session'); return }  // resume, never silently replace
+    setPlanningQuick(true)
+    try {
+      const cal = await get<any>('/schedule/calendar?days=2')
+      const today = cal.days?.[0]
+      if (today?.tasks?.length) {
+        await startGuidedSession({
+          id: `today-${today.date}`,
+          title: `Today's ${unitMeta.short} Guided Plan`,
+          source: 'daily_plan',
+          total_minutes: today.total_minutes,
+          blocks: today.tasks,
+        })
+        navigate('/session')
+        return
+      }
+    } catch {
+      // Fallback to direct navigation
+    } finally {
+      setPlanningQuick(false)
+    }
     if (firstIncomplete) navigate(firstIncomplete.route)
     else if (plan.tasks[0]) navigate(plan.tasks[0].route)
+  }
+  const startCustomMinutes = async (mins = quickMinutes) => {
+    if (guided && !window.confirm(`You already have "${guided.title}" running. Replace it with a new ${mins}-minute session?`)) return
+    setPlanningQuick(true)
+    try {
+      const customPlan = await post<GuidedSessionPlan>('/schedule/session/plan', {
+        minutes: Math.max(10, Math.min(240, Number(mins) || 45)),
+        focus: 'auto',
+        energy: 'normal',
+      })
+      await startGuidedSession({ ...customPlan, title: `${customPlan.total_minutes}-min Guided Session` })
+      navigate('/session')
+    } catch (e: any) {
+      toast(e.message || 'Could not plan session', 'error')
+    } finally {
+      setPlanningQuick(false)
+    }
   }
   const c = nextSession ? countdownParts(nextSession.start_iso, now) : null
   const daysToActive = unitNextSession ? Math.max(0, Math.ceil((new Date(unitNextSession.start_iso).getTime() - nowMs) / 86400000)) : null
@@ -124,10 +166,42 @@ export default function Dashboard() {
             {daysToActive !== null && ` · ${daysToActive} day${daysToActive === 1 ? '' : 's'} until your next ${unitMeta.short} session`}
           </p>
         </div>
-        <div className="dash-greeting-actions">
+        <div className="dash-greeting-actions" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+          <Link to="/schedule" className="btn btn-secondary btn-sm"><Calendar /> Calendar &amp; schedule</Link>
           <span className="chip"><Clock /> {plan.total_minutes ? `${plan.total_minutes} min plan` : 'Rest day'}</span>
         </div>
       </div>
+
+      <section className="card card-pad" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, flexWrap: 'wrap', marginBottom: 16 }}>
+        <div>
+          <strong style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 15 }}><Compass size={16} /> Need handholding right now?</strong>
+          <div className="card-sub">Tell Atlas how many minutes you have and get a step-by-step guided session with a live timer &amp; checklist.</div>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          {[15, 30, 45, 60, 90].map((m) => (
+            <button
+              key={m}
+              type="button"
+              className={cls('btn btn-sm', quickMinutes === m ? 'btn-primary' : 'btn-secondary')}
+              onClick={() => setQuickMinutes(m)}
+            >
+              {m}m
+            </button>
+          ))}
+          <input
+            type="number"
+            min={10}
+            max={240}
+            value={quickMinutes}
+            onChange={(e) => setQuickMinutes(Number(e.target.value))}
+            aria-label="Custom session minutes"
+            style={{ width: 64, padding: '5px 8px', borderRadius: 8, border: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text)', fontWeight: 600 }}
+          />
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => startCustomMinutes()} disabled={planningQuick}>
+            <Play size={14} /> {planningQuick ? 'Planning…' : 'Plan & guide me'}
+          </button>
+        </div>
+      </section>
 
       <SessionCard game={game} />
       <Momentum game={game} />
@@ -250,8 +324,8 @@ export default function Dashboard() {
                 ))}
               </div>
               <div className="plan-foot">
-                <button className="btn btn-primary btn-block" onClick={startSession}>
-                  <Play /> {plan.completed_count > 0 ? 'Continue session' : `Start ${unitMeta.short} session`} <span style={{ opacity: 0.65, fontWeight: 500 }}>· {Math.max(0, plan.total_minutes - plan.done_minutes)} min left</span>
+                <button className="btn btn-primary btn-block" onClick={startSession} disabled={planningQuick}>
+                  <Play /> {planningQuick ? 'Starting guided session…' : guided ? 'Resume guided session' : plan.completed_count > 0 ? 'Continue guided session' : `Start guided ${unitMeta.short} session`} <span style={{ opacity: 0.65, fontWeight: 500 }}>· {Math.max(0, plan.total_minutes - plan.done_minutes)} min left</span>
                 </button>
               </div>
             </>

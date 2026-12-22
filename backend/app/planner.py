@@ -383,6 +383,19 @@ def _done_today(conn: sqlite3.Connection, today: str) -> set[str]:
     return done
 
 
+def day_caps(conn: sqlite3.Connection):
+    """Minutes for a given day: a per-day override from the Schedule page, else the daily setting."""
+    default = max(15, min(240, int(get_setting(conn, "daily_minutes", 60) or 60)))
+    prefs = get_setting(conn, "schedule_prefs", {}) or {}
+    raw = prefs.get("day_minutes", {}) if isinstance(prefs, dict) else {}
+    overrides = {str(k): max(15, min(240, int(v))) for k, v in (raw if isinstance(raw, dict) else {}).items()
+                 if isinstance(v, (int, float)) and not isinstance(v, bool)}
+
+    def cap_for(d: date) -> int:
+        return overrides.get(d.isoformat(), default)
+    return cap_for, default, overrides
+
+
 def build_plan(conn: sqlite3.Connection, now: datetime | None = None) -> dict[str, Any]:
     now = now or datetime.now()
     day = now.date()
@@ -390,7 +403,8 @@ def build_plan(conn: sqlite3.Connection, now: datetime | None = None) -> dict[st
     cal = _calendar(exam_sessions(conn))
     phase, phase_label = _phase(cal, day)
     paused = _paused(conn, today)
-    cap = max(15, min(240, int(get_setting(conn, "daily_minutes", 60) or 60)))
+    cap_for, _, _ = day_caps(conn)
+    cap = cap_for(day)
     tasks: list[dict[str, Any]] = []
 
     def add(slot: str, title: str, unit_id: str, minutes: int, route: str, detail: str, kind: str, ref: str) -> None:
@@ -410,7 +424,7 @@ def build_plan(conn: sqlite3.Connection, now: datetime | None = None) -> dict[st
         used: dict[str, int] = {}
         step = min(ANCHOR, day)
         while True:
-            picks = [] if step < day and _paused(conn, step.isoformat()) else _select(step, cap, cal, scores, mocks, marks, previous, used)
+            picks = [] if step < day and _paused(conn, step.isoformat()) else _select(step, cap_for(step), cal, scores, mocks, marks, previous, used)
             if step >= day:
                 break
             previous = {p["activity"] for p in picks}

@@ -1,0 +1,439 @@
+.session-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.session-empty-head,
+.session-top-bar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.session-top-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.session-start-grid {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 18px;
+}
+
+@media (max-width: 860px) {
+  .session-start-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.session-start-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.session-start-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+  margin: 0;
+}
+
+.quick-times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.session-option-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.opt-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-3);
+  margin-bottom: 6px;
+}
+
+.session-runner-grid {
+  display: grid;
+  grid-template-columns: 310px 1fr;
+  gap: 18px;
+  align-items: start;
+}
+
+@media (max-width: 920px) {
+  .session-runner-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.session-stepper {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.stepper-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+}
+
+.stepper-head span {
+  color: var(--text-3);
+}
+
+.stepper-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stepper-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  text-align: left;
+  cursor: pointer;
+}
+
+.stepper-item.current {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.stepper-item.done:not(.current) {
+  opacity: 0.65;
+}
+
+.stepper-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  flex-shrink: 0;
+}
+
+.stepper-item.current .stepper-num {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.stepper-item.done:not(.current) .stepper-num {
+  background: var(--green-soft);
+  color: var(--green);
+  border-color: transparent;
+}
+
+.stepper-body {
+  min-width: 0;
+}
+
+.stepper-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.stepper-meta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--text-3);
+  margin-top: 2px;
+}
+
+.coach-main-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.coach-timer-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.coach-timer-row h2 {
+  margin: 8px 0 4px;
+  font-size: 21px;
+}
+
+.coach-clock-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.coach-clock {
+  font-family: var(--font-mono);
+  font-size: 36px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--text);
+}
+
+.coach-clock.paused {
+  color: var(--orange);
+}
+
+.coach-clock-controls {
+  display: flex;
+  gap: 6px;
+}
+
+.coach-goal-box {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.coach-goal-box svg {
+  color: var(--accent-text);
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.coach-goal-box p {
+  margin: 2px 0 0;
+  font-size: 13.5px;
+  color: var(--text-2);
+}
+
+.coach-checklist-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.coach-checklist-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+}
+
+.coach-checklist-head span {
+  color: var(--text-3);
+}
+
+.coach-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.coach-step-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.coach-step-row.next-up {
+  border-color: var(--accent);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.coach-step-row.checked {
+  opacity: 0.65;
+}
+
+.coach-step-row.checked .coach-step-text {
+  text-decoration: line-through;
+}
+
+.coach-check {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  flex-shrink: 0;
+}
+
+.coach-step-row.checked .coach-check {
+  background: var(--green);
+  color: #fff;
+  border-color: var(--green);
+}
+
+.coach-step-text {
+  flex: 1;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.coach-done-criteria {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-2);
+  padding: 10px 12px;
+  border-radius: var(--radius-xs);
+  background: var(--surface-2);
+}
+
+.coach-done-criteria svg {
+  color: var(--green);
+  flex-shrink: 0;
+}
+
+.coach-footer-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 6px;
+}
+
+.coach-footer-right {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.session-complete-card {
+  max-width: 540px;
+  margin: 30px auto;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.complete-badge {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.complete-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+/* Persistent Session Coach Bar inside Layout */
+.coach-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 18px;
+  background: var(--accent-soft);
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.coach-bar.paused {
+  background: var(--orange-soft);
+}
+
+.coach-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+
+.coach-step-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.coach-bar-text {
+  min-width: 0;
+}
+
+.coach-bar-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13.5px;
+}
+
+.coach-bar-clock {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--accent-text);
+}
+
+.coach-bar-next {
+  font-size: 12.5px;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.coach-bar-next span {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.coach-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}

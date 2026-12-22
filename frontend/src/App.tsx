@@ -17,6 +17,9 @@ import Settings from './pages/Settings'
 import HoldMyHand from './pages/HoldMyHand'
 import Gambling from './pages/Gambling'
 import Mock from './pages/Mock'
+import Schedule from './pages/Schedule'
+import GuidedSession from './pages/GuidedSession'
+import { GuidedSessionProvider } from './sessionContext'
 
 import { get } from './api'
 import { ErrorState, Spinner } from './components/ui'
@@ -57,7 +60,8 @@ export default function App() {
       <ToastProvider>
         <BrowserRouter>
           <UnitProvider>
-            <Routes>
+            <GuidedSessionProvider>
+              <Routes>
               <Route path="/setup" element={<Startup key="reopen" reopen />} />
               <Route element={<Startup key="default" />}>
                 <Route path="/" element={<Dashboard />} />
@@ -72,11 +76,14 @@ export default function App() {
                 <Route path="/grades" element={<Grades />} />
                 <Route path="/gambling" element={<Gambling />} />
                 <Route path="/mock" element={<Mock />} />
+                <Route path="/schedule" element={<Schedule />} />
+                <Route path="/session" element={<GuidedSession />} />
                 <Route path="/arcade" element={<Navigate to="/gambling" replace />} />
                 <Route path="/settings" element={<Settings />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Route>
-            </Routes>
+              </Routes>
+            </GuidedSessionProvider>
           </UnitProvider>
         </BrowserRouter>
       </ToastProvider>

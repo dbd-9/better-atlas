@@ -2,10 +2,11 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  BookOpen, ClipboardCheck, Code2, Command, Dices, FileQuestion, FileSearch, Flame, FlaskConical, GraduationCap, HandHeart, LayoutDashboard, Library,
+  BookOpen, Calendar, ClipboardCheck, Code2, Command, Compass, Dices, FileQuestion, FileSearch, Flame, FlaskConical, GraduationCap, HandHeart, LayoutDashboard, Library,
   Layers, Menu, MessageCircle, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings, Sparkles, Sun, TrendingUp, Upload, Wifi, WifiOff,
   Wrench, ClipboardList, X, Zap, ArrowRight,
 } from 'lucide-react'
+import SessionCoachBar from './SessionCoachBar'
 import { get, patch } from '../api'
 import { useTheme } from '../theme'
 import { cls, countdownParts, formatDateWithDay, formatTime, plural } from '../utils'
@@ -24,6 +25,8 @@ import './unit-tabs.css'
 const UNIT_NAV_PATHS = new Set(['/', '/learn', '/practice', '/review', '/grades'])
 
 const SHARED_NAV = [
+  { to: '/schedule', label: 'Schedule', icon: Calendar },
+  { to: '/session', label: 'Guided Session', icon: Compass },
   { to: '/gambling', label: 'Gambling', icon: Dices },
   { to: '/holdmyhand', label: 'HoldMyHand', icon: HandHeart },
   { to: '/library', label: 'Library', icon: Library, badgeKey: 'pending' },
@@ -31,7 +34,7 @@ const SHARED_NAV = [
 ]
 
 const PAGE_TITLES: Record<string, string> = {
-  '/': 'Overview', '/library': 'Library', '/learn': 'Learn', '/practice': 'Practice',
+  '/': 'Overview', '/schedule': 'Schedule & Calendar', '/session': 'Guided Session', '/library': 'Library', '/learn': 'Learn', '/practice': 'Practice',
   '/review': 'Post-exam review', '/tutor': 'Tutor', '/holdmyhand': 'HoldMyHand', '/grades': 'Grades', '/settings': 'Settings', '/gambling': 'Gambling', '/mock': 'Timed mock',
 }
 
@@ -41,6 +44,8 @@ const CMDS: CmdItem[] = [
   { label: 'Switch to Unit 3 workspace', sub: 'Planning & Management (31770H)', to: '/', unit: 'unit3', icon: ClipboardList, keywords: 'unit 3 u3 tab switch project management' },
   { label: 'Switch to Unit 4 workspace', sub: 'Software Design & Development (31771H)', to: '/', unit: 'unit4', icon: Code2, keywords: 'unit 4 u4 tab switch software design' },
   { label: 'Overview', sub: 'Active unit plan, score and countdown', to: '/', icon: LayoutDashboard, keywords: 'home today dashboard' },
+  { label: 'Schedule & Calendar', sub: 'Day-by-day calendar, time-slotted schedule & session planner', to: '/schedule', icon: Calendar, keywords: 'calendar schedule plan time minutes' },
+  { label: 'Guided Session', sub: 'Step-by-step study coach with live timer & checklist', to: '/session', icon: Compass, keywords: 'guided session coach timer handholding' },
   { label: 'HoldMyHand', sub: 'Guided walkthrough of the Unit 4 & Unit 3 exams', to: '/holdmyhand', icon: HandHeart, keywords: 'tutorial walkthrough guide exam pid code hold my hand' },
   { label: 'Gambling', sub: 'Seven games, bets on yourself and the coin shop', to: '/gambling', icon: Dices, keywords: 'arcade casino roulette blackjack plinko mines crash reels climb coins gamble slots shop bet sound treats' },
   { label: 'Library', sub: 'Files, ZIPs and universal textbooks', to: '/library', icon: Library, keywords: 'upload files sources' },
@@ -363,6 +368,8 @@ export default function Layout() {
             <button className="icon-btn" onClick={toggle} title="Toggle light/dark" aria-label="Toggle theme">{resolved === 'dark' ? <Sun /> : <Moon />}</button>
           </div>
         </header>
+
+        <SessionCoachBar />
 
         <motion.main
           key={location.pathname}
