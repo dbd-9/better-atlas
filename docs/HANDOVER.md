@@ -32,11 +32,11 @@ Not checked: Firefox (Playwright's build isn't installed) and Safari; AI marking
 ## Left
 - Start the app with `./scripts/start.sh`; the first start creates the `mocks` table and adds the new scenarios.
 
-## AI marker (finished 22 December)
-- `marking.py` holds the prompt, the notes for each activity and `SPREAD`, the width of the range shown. `examiner.anchors` sends up to six marked answers, taken from every band.
+## AI marker (finished 23 December)
+- `marking.py` holds the prompt, the notes for each activity and `SPREAD`, the width of the range shown. The AI rates each quality in the band descriptions before giving a mark. `examiner.anchors` sends up to six marked answers, taken from every band.
 - Examples come from `data/marked_examples.json` when it exists (142 full answers, 8 of them Unit 3), and from the PDF text of the reports otherwise. `data/marker-test/build_examples.py` rebuilds it. It is Pearson's text, so it stays out of git; without it the marker has fewer, shorter examples.
-- Results with GPT-6.2 Sol, default effort. Tuning answers (90): 11% of marks out on average, 67% in the same band, 80 inside the range. Held-back answers (20): 15% out, 35% in the same band, 15 inside the range. Quote the held-back figures.
-- Held-back series: June 2019, January 2022, June 2022, January 2023, June 2023. 20 of the 44 answers in them have been used. The other 24 are unused, so don't read them or tune on them. Running `bench.py test codex-cli:gpt-6.2-sol:default v5` marks only the ones left.
-- `data/marker-test/` also has the transcriptions (`out/`), cached replies (`runs/`), `bench.py` and `u3check.py`. The scripts expect to sit next to `gold/out`, `gold/runs` and a copy of the database called `lib.db`.
-- Tried and dropped: medium effort (no better) and marking twice (nearly the same mark both times).
-- Weak spots: evaluations, and weak Unit 3 work coming out too high. Unit 3 has too few fully marked answers to tune further.
+- Results with GPT-6.2 Sol, default effort. Tuning answers: 11% of marks out on average. Fresh answers: 15% on 20 with the prompt in 13da6ea, 16% on another 24 with the current one. 38 of the 44 fell inside the current ranges, which were set from those 44. Quote the fresh figures.
+- No unseen Unit 4 answers are left. Any further tuning needs new marked work to check it.
+- Tried without a clear gain: medium effort, marking twice, 14 examples instead of 6, Claude Opus (its errors match GPT's, correlation 0.79 on 18 answers) and averaging the two. A strict "count the four things" rule made evaluations worse.
+- What's left looks like differences between examiners, most of all on evaluations. Weak evaluations and weak Unit 3 work come out too high.
+- `data/marker-test/` also has the transcriptions (`out/`), cached replies (`runs/`), `bench.py`, `mix.py` and `u3check.py`. The scripts expect to sit next to `gold/out`, `gold/runs` and a copy of the database called `lib.db`.

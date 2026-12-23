@@ -23,8 +23,8 @@ export interface Marked {
 
 function caveat(activityId: string) {
   if (activityId.startsWith('u3-')) return 'Unit 3 marks have only been checked against a few real ones. Use this to find what to fix, not to predict a grade.'
-  if (activityId === 'u4-evaluation') return 'Evaluations are the hardest to mark, even for examiners. Use this to find what to fix, not to predict a grade.'
-  return 'When we checked, about 3 in 4 real examiner marks fell inside this range. Use it to find what to fix, not to predict a grade.'
+  if (activityId === 'u4-evaluation') return 'Evaluations are the hardest to mark, and weak ones often come out 2 or 3 marks too high. Use this to find what to fix, not to predict a grade.'
+  return 'When we checked, about 8 in 10 real examiner marks fell inside this range. Use it to find what to fix, not to predict a grade.'
 }
 
 /** One marked activity: band and range per criterion, with the lines that earned or lost marks. */

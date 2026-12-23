@@ -16,9 +16,12 @@ from . import ai
 MAX_ANSWER = 24_000
 MAX_SCENARIO = 12_000
 MIN_WORDS = 8
-# How far either side of the AI's mark to show, by marks available. On answers not used to write the prompt,
-# 15 of 20 examiner marks fell inside. Evaluations (12 marks) vary most for their size.
-SPREAD = {6: 1, 8: 2, 10: 2, 12: 3, 14: 3, 22: 4, 24: 4}
+# How far either side of the AI's mark to show. Set from 44 answers not used to write the prompt, so that
+# about 8 in 10 examiner marks fall inside. Unit 3 has too few marked answers to check, so its ranges are a guess.
+SPREAD = {
+    "u4-flowchart": 2, "u4-pseudocode": 2, "u4-testplan": 1, "u4-code": 4, "u4-testing": 2, "u4-evaluation": 4,
+    "u3-pid": 4, "u3-plans": 3, "u3-checkpoint": 2, "u3-email": 4,
+}
 
 
 def _bands(*rows: tuple[int, int, str]) -> list[dict[str, Any]]:
@@ -45,7 +48,7 @@ ACTIVITIES: dict[str, dict[str, Any]] = {a["id"]: a for a in (
         (1, 3, "Some structure or indentation but hard to follow; steps missing or wrong; inconsistent names; imprecise logic giving an inaccurate or incomplete solution."),
         (4, 7, "Some clear structure and indentation; sequence complete but inefficient or with minor errors; mostly consistent names; most logic precise."),
         (8, 10, "Consistent hierarchy and indentation; complete, efficient sequence giving correct outcomes; consistent names; precise logic throughout."),
-    ), notes="Band 3 goes to well laid out pseudocode that covers the inputs, checks, calculations and outputs, even with minor slips or some code-like syntax. Band 1 is for work with little indentation, missing steps such as the validation loops or calculations, or headings copied from the brief."),
+    ), notes="Judge what an examiner sees when reading it: layout and indentation, clear names, and whether each part of the task is there (inputs, checks, calculations, outputs). They don't run the logic. A wrong condition, a slip in a sum or a missed small rule costs a mark at most and never moves the band. 8-10 is normal for well laid out pseudocode that covers the whole task, even if it looks like code. Band 1 is for work that couldn't be built from: steps missing, checks that don't repeat, flat repeated lines, or notes instead of steps."),
     _activity("u4-testplan", "unit4", "Activity 3 · Test plan", _criterion(
         "testplan", "Test plan",
         (1, 2, "Too narrow to confirm the program works; little normal, abnormal or extreme data; expected results generic or mostly wrong."),
@@ -71,7 +74,7 @@ ACTIVITIES: dict[str, dict[str, Any]] = {a["id"]: a for a in (
         (4, 6, "Some accurate technical understanding; valid justifications and judgements that may lack support; some links to the scenario."),
         (7, 9, "Mostly accurate and detailed; mostly supported justification of changes and conventions; coherent links to requirements; mostly supported judgements on quality and performance."),
         (10, 12, "Accurate and detailed throughout; fully supported justification of changes and conventions; coherent links throughout; fully supported judgements; fluent technical vocabulary."),
-    ), notes="Look for four things: how the program meets the brief, changes made and why, coding conventions and why, and judgements on quality and performance. What separates the bands is whether the points are about this student's own program. 10-12: all four are covered, with reasons or examples from their own code and tests; plain wording and small gaps are fine, and 12 is common. 7-9: most are covered with some reasons. 4-6: some real points, few reasons. 1-3: general praise that would fit any program, a diary of what was done, or a list of improvements, however fluent it sounds. Sections about the flowchart, pseudocode or test plan earn nothing, so judge only what is left."),
+    ), notes="Look for four things: how the program meets the brief, changes made and why, coding conventions and why, and judgements on quality and performance. What separates the bands is whether the points are about this student's own program and give a reason. Saying what the program does or what was done is not a reason. 10-12: all four are covered, with reasons or examples from their own code and tests; plain wording and small gaps are fine, and 12 is common. 7-9: most are covered with some reasons. 4-6: some real points, few reasons. 1-3: general praise that would fit any program, a diary of what was done, or a list of improvements, however fluent it sounds. Sections about the flowchart, pseudocode or test plan earn nothing, so judge only what is left."),
     _activity("u3-pid", "unit3", "Activity 1 · PID",
         _criterion("document", "Completing the PID and SMART objectives",
             (1, 3, "Sections missing or generic; objectives vague, without dates or measures; little use of the scenario."),
@@ -162,7 +165,7 @@ def _prompt(activity: dict[str, Any], answer: str, scenario: str, examples: list
     return (
         f"Mark this BTEC Level 3 Computing answer: {activity['label']}, {activity['max']} marks.\n"
         "Mark the way the exam board's examiners do:\n"
-        "- First decide which band describes the whole answer best. Then place it in the band by how securely it shows those qualities. 0 means nothing worth credit.\n"
+        "- First rate each quality in the band descriptions on its own. The band most of them fit is the band for the answer, and how securely it shows them sets the mark inside it. 0 means nothing worth credit.\n"
         "- Reward what the student has shown. Don't take marks off for each fault or for things a professional would add. When the top band fits, start from full marks and only come down for something that matters.\n"
         "- An examiner reads once at normal speed. Slips you only find by cross-checking details go in the points as advice and don't lower the mark on their own.\n"
         "- These are 17-year-olds working against the clock, so 'accurate', 'thorough' and 'fully supported' mean good for that setting, not perfect.\n"
@@ -173,7 +176,7 @@ def _prompt(activity: dict[str, Any], answer: str, scenario: str, examples: list
         + (("Real answers with the marks examiners gave (other scenarios). They set the standard, even where it looks generous next to the band wording. Compare this answer with each of them before choosing a band.\n"
             + json.dumps([{"mark": e["mark"] if len(activity["criteria"]) == 1 else e["marks"], "examiner": e["commentary"], "answer": e["answer"]} for e in examples], ensure_ascii=False) + "\n\n") if examples else "")
         +
-        'Reply with JSON only: {"comparison":"one sentence placing this answer against the examples, or against the bands if there are none","criteria":[{"id":"...","mark":0,"points":[{"good":true,"quote":"exact words copied from the answer, 20 words at most","why":"...","fix":"..."}]}],"next_fix":"..."}\n'
+        'Reply with JSON only: {"comparison":"one sentence placing this answer against the examples, or against the bands if there are none","criteria":[{"id":"...","qualities":[{"name":"two or three words","band":0}],"mark":0,"points":[{"good":true,"quote":"exact words copied from the answer, 20 words at most","why":"...","fix":"..."}]}],"next_fix":"..."}\n'
         "points: 1-3 per criterion, most useful first. Use an empty quote when something is missing. "
         "why and fix: one short plain-English sentence each, to the student; fix is empty when good is true. "
         "Fixes must say what to do without writing the answer. next_fix: the one change worth most marks.\n\n"
@@ -238,7 +241,7 @@ def mark(activity_id: str, answer: str, scenario: str = "", examples: list[dict[
 
 def result(activity: dict[str, Any], criteria: list[dict[str, Any]], next_fix: str, marked_by: str) -> dict[str, Any]:
     total = sum(c["mark"] for c in criteria)
-    spread = SPREAD[activity["max"]] if marked_by == "ai" and total else 0
+    spread = SPREAD[activity["id"]] if marked_by == "ai" and total else 0
     return {
         "status": "marked", "marked_by": marked_by, "activity_id": activity["id"], "label": activity["label"], "max": activity["max"],
         "mark": total, "low": max(0, total - spread), "high": min(activity["max"], total + spread),
