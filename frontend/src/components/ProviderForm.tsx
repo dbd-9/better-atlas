@@ -72,6 +72,9 @@ function draft(info: AIInfo) {
   }
 }
 
+const savedFields = ({ provider, base, model, protocol, key, effort, template }: ReturnType<typeof draft>) =>
+  JSON.stringify([provider, base, model, protocol, key, effort, template])
+
 function scrollBehavior(): ScrollBehavior {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
 }
@@ -124,6 +127,14 @@ export default function ProviderForm({ initial, onSaved, onNext, onBusy }: Props
       .catch(() => {})
     return () => { live = false }
   }, [form.provider])
+
+  // Settings opens from a cached copy. When the server's answer differs, show it unless the form was edited.
+  const shown = useRef(initial)
+  useEffect(() => {
+    const before = savedFields(draft(shown.current))
+    shown.current = initial
+    setForm(current => savedFields(current) === before ? draft(initial) : current)
+  }, [savedFields(draft(initial))])
 
   // The top bar can switch mode while the learner is editing this form.
   useEffect(() => {

@@ -53,3 +53,34 @@ test('provider menus group by company, then connection, then that option’s mod
   await expect(form.getByRole('combobox', { name: 'Model', exact: true })).toHaveValue('sonnet')
   await expect(form.getByRole('combobox', { name: 'Reasoning effort' })).toHaveValue('high')
 })
+
+test.describe('with remembered settings', () => {
+  test.use({ serviceWorkers: 'block' }) // so the test can hold back the server's answer
+  test('the AI form replaces remembered settings with the saved ones, but keeps your edits', async ({ page, server }) => {
+    await page.request.post(server + '/api/setup/finish', { data: { marks: {} } })
+    await page.goto(server + '/settings#ai')
+    const provider = page.locator('#atlas-provider').getByRole('combobox', { name: 'Provider', exact: true })
+    const model = page.locator('#atlas-provider').getByRole('combobox', { name: 'Model', exact: true })
+    await expect(page.locator('#atlas-provider')).toBeVisible()
+    await page.request.put(server + '/api/settings/ai', { data: { mode: 'online', provider: 'claude-cli', model: 'sonnet' } })
+
+    // Hold the server's answer back so the page has to open from its older copy.
+    let release = () => {}
+    const held = new Promise<void>(done => { release = done })
+    await page.route('**/api/settings', async route => { await held; await route.continue() })
+    await page.reload()
+    await page.locator('#atlas-provider').getByRole('button', { name: 'Online' }).click()
+    await expect(provider).not.toHaveValue('anthropic')
+    release()
+    await expect(provider).toHaveValue('anthropic')
+    await expect(model).toHaveValue('sonnet')
+
+    await model.selectOption('opus')
+    await page.request.put(server + '/api/settings/ai', { data: { mode: 'online', provider: 'claude-cli', model: 'haiku' } })
+    await Promise.all([
+      page.waitForResponse('**/api/settings'),
+      page.evaluate(() => { window.dispatchEvent(new Event('online')) }),
+    ])
+    await expect(model).toHaveValue('opus')
+  })
+})
