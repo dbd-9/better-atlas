@@ -17,6 +17,7 @@ import CostingLab from '../practice/CostingLab'
 import ExaminerLab from '../practice/ExaminerLab'
 import { useActiveUnit } from '../unitContext'
 import { cls } from '../utils'
+import '../practice/practice.css'
 
 interface PracticeCard {
   key: string

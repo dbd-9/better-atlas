@@ -1,0 +1,19 @@
+/* Practice hub and labs: flat v1.3 look and narrow-screen fixes over pages.css. */
+.practice-home .practice-hub-card:hover { box-shadow: none; }
+.practice-tool-page .practice-toolbar-tabs { box-shadow: none; border-radius: 980px; }
+.practice-tool-page :is(.practice-tool-tab, .practice-tool-tab-bg) { border-radius: 980px; }
+.practice-tool-page .practice-tool-tab { min-height: 32px; }
+@media (max-width: 720px) { .practice-tool-page .practice-tool-tab { min-height: 36px; } }
+
+/* The scenario list moves "New scenario" onto its own line instead of shrinking to one letter wide. */
+.practice-tool-page .lab-top-bar .lab-scenario-switch { flex: 1 1 220px; }
+
+.practice-tool-page :is(.exam-hero, .past-paper-bank) { background: var(--surface); }
+.practice-tool-page .exam-hero-icon ~ div { flex: 1 1 200px; min-width: 0; }
+.practice-tool-page .flashcard { box-shadow: none; }
+
+.practice-tool-page .tp-row .tp-type { padding: 0 4px; }
+.practice-tool-page .tp-row .icon-btn { width: 32px; height: 32px; }
+.practice-tool-page .flow-palette-float .palette-btn { min-height: 32px; }
+.practice-tool-page .wr > .seg { flex-wrap: wrap; border-radius: 19px; }
+.practice-tool-page .exam-hero .btn { max-width: 100%; height: auto; min-height: 40px; padding-block: 8px; white-space: normal; }

@@ -61,7 +61,7 @@
 .exam-paper-pager-btn {
   width: 32px;
   height: 32px;
-  border-radius: 9px;
+  border-radius: 980px;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
@@ -78,7 +78,7 @@
   height: 32px;
   max-width: 250px;
   min-width: 0;
-  border-radius: 9px;
+  border-radius: 980px;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
@@ -542,9 +542,8 @@
   display: flex;
   gap: 4px;
   padding: 4px;
-  border-radius: 12px;
+  border-radius: 20px;
   background: var(--surface-2);
-  border: 1px solid var(--border);
   width: fit-content;
   max-width: 100%;
   flex-wrap: wrap;
@@ -560,7 +559,7 @@
   font-size: 12.5px;
   font-weight: 650;
   padding: 7px 11px;
-  border-radius: 9px;
+  border-radius: 980px;
   cursor: pointer;
   min-height: 36px;
   transition: background-color 0.15s var(--ease), color 0.15s var(--ease);

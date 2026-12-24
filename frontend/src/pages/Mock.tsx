@@ -365,7 +365,7 @@ export default function Mock() {
       {id && mock ? (
         <>
           {mock.status !== 'running' && <Link to={`/mock?unit=${mock.unit}`} className="btn btn-ghost">All mocks</Link>}
-          <h1>{unitLabel(mock.unit)} mock{mock.short && ' (short version)'}</h1>
+          <h1 className="page-title">{unitLabel(mock.unit)} mock{mock.short && ' (short version)'}</h1>
           {error && <p className="mock-error" role="alert">{error}</p>}
           {mock.status === 'ready' && (
             <section className="card card-pad">
@@ -380,7 +380,7 @@ export default function Mock() {
         </>
       ) : (
         <>
-          <h1>Timed mock</h1>
+          <h1 className="page-title">Timed mock</h1>
           <div className="seg">
             {(['unit4', 'unit3'] as const).map((u) => (
               <button key={u} className={cls(unit === u && 'active')} onClick={() => setParams({ unit: u })}>{unitLabel(u)}</button>

@@ -199,7 +199,7 @@ export default function ExamQuestionsLab() {
           <div className="past-paper-bank card card-pad">
             <div className="past-paper-bank-main">
               <span className="past-paper-bank-icon"><Sparkles /></span>
-              <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ flex: '1 1 170px', minWidth: 0 }}>
                 <strong>{data.past_papers.topics?.length || 0} Unit 4 past-paper scenarios ready</strong>
                 <p>
                   {data.past_papers.paper_count

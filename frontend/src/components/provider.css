@@ -9,8 +9,8 @@
 }
 .provider-form :is(input,select,textarea) {
   width: 100%; min-width: 0; max-width: 100%; font-size: .94rem; font-weight: 400;
-  background: var(--surface-2); border: 1px solid var(--border-strong);
-  border-radius: 10px; padding: 0 11px; min-height: 42px; color: var(--text);
+  background: var(--surface-2); border: 1px solid transparent;
+  border-radius: 12px; padding: 0 11px; min-height: 42px; color: var(--text);
 }
 .provider-form textarea {
   padding: .7rem; font: .84rem/1.5 var(--font-mono); resize: vertical;

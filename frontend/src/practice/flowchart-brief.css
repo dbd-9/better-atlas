@@ -14,7 +14,7 @@
   padding: 11px 12px;
   border-radius: 14px;
   border: 1px solid var(--border);
-  background: linear-gradient(135deg, var(--accent-soft), transparent 62%), var(--surface);
+  background: var(--surface);
 }
 .fb-task-head { display: flex; align-items: center; gap: 8px; }
 .fb-task-icon {
