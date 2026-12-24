@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-import json
 import sqlite3
 from datetime import date, datetime, time, timedelta
 from typing import Any
 
-from .db import get_content, get_setting, now_iso, set_setting, today_local
+from .db import get_setting, now_iso, set_setting
 from .planner import (
     ACTIVITIES,
     ANCHOR,
