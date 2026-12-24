@@ -44,7 +44,7 @@ OPENCODE_API_BASE_URL = os.environ.get("OPENCODE_API_BASE_URL", "https://opencod
 OPENCODE_BASE_URL = os.environ.get("OPENCODE_BASE_URL", OPENCODE_GO_BASE_URL).rstrip("/")
 OPENCODE_MODEL = os.environ.get("OPENCODE_MODEL", "deepseek-v4.1-flash").strip()
 
-APP_VERSION = "1.1.0"
+APP_VERSION = "1.3.0-unstable"
 
 MAX_MATERIALS_BYTES = int(float(os.environ.get("ATLAS_MAX_GB", "5")) * 1024**3)
 MAX_UPLOAD_REQUEST_BYTES = 2 * 1024**3  # 2 GB per individual request/file

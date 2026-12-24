@@ -5,6 +5,7 @@ import { installUndoManager } from './undo'
 import './styles.css'
 import './pages.css'
 import './accessibility.css'
+import './apple-theme.css'
 
 // Cmd/Ctrl+Z and the usual redo chords work in every text field on every device.
 installUndoManager()

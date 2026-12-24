@@ -16,7 +16,7 @@ Atlas turns your notes, mocks, examiner reports and lessons into a focused revis
 
 ## Quick start
 
-**New here?** Use the concise **[quick setup guide](QUICKSTART.md)** — it covers the source-ZIP download, macOS/Linux/Windows launch commands, safe preview mode, Docker and connecting a provider. **Latest release:** [Atlas v1.2.1](https://github.com/danisyntax/atlas/releases/tag/v1.2.1) ([source ZIP](https://github.com/danisyntax/atlas/releases/download/v1.2.1/atlas-v1.2.1-source.zip), [SHA-256 checksums](https://github.com/danisyntax/atlas/releases/download/v1.2.1/SHA256SUMS.txt)). The release is published from [`devbranch`](https://github.com/danisyntax/atlas/tree/devbranch); [`main`](https://github.com/danisyntax/atlas/tree/main) remains at v1.1.0.
+**New here?** Use the concise **[quick setup guide](QUICKSTART.md)** — it covers the source-ZIP download, macOS/Linux/Windows launch commands, safe preview mode, Docker and connecting a provider. **Latest stable release:** [Atlas v1.2.1](https://github.com/danisyntax/atlas/releases/tag/v1.2.1) ([source ZIP](https://github.com/danisyntax/atlas/releases/download/v1.2.1/atlas-v1.2.1-source.zip), [SHA-256 checksums](https://github.com/danisyntax/atlas/releases/download/v1.2.1/SHA256SUMS.txt)). **Pre-release (testing only, seriously unstable and buggy — not a release):** [Atlas v1.3.0-unstable](https://github.com/danisyntax/atlas/releases/tag/v1.3.0-unstable), published from [`devbranch`](https://github.com/danisyntax/atlas/tree/devbranch); [`main`](https://github.com/danisyntax/atlas/tree/main) remains at v1.1.0.
 
 > **Security note:** Atlas is single-user and local-first with **no login or authentication**. Bind to `127.0.0.1` (the default) and never expose port `8000` directly to the public internet. Nothing leaves your computer except when you switch on AI or web features with your own credentials. The server refuses unknown `Host` names (DNS-rebinding guard) and cross-site changes, and the Python lab only runs code by default when Atlas is bound to loopback — see [Network safety](#network-safety).
 
@@ -54,6 +54,17 @@ uv run --no-project --python 3.12 scripts/start.py --preview
 `scripts/start.py` creates `backend/.venv` from `backend/uv.lock` when missing (`uv sync --frozen --no-install-project`), runs `npm ci` when `frontend/node_modules/vite` is absent, builds the frontend, and launches `uvicorn` from `backend/app`. On macOS/Linux `scripts/start.sh` simply execs the local venv Python (or `uv run … scripts/start.py` when the venv is absent). For live development use `./scripts/dev.sh` (Vite on `:5173`, API on `:8000`; macOS/Linux shell).
 
 ---
+
+## ⚠️ Unstable pre-release — v1.3.0-unstable (`devbranch` only, not a release)
+
+> **Warning:** v1.3.0-unstable is a **pre-release** for testing on `devbranch`. It is **seriously unstable and buggy** and is not a release. For normal use, install the latest stable release, v1.2.1.
+
+- **Whole-site Apple.com redesign:** new SF typography, generous whitespace, flat surfaces with hairline borders, pill buttons and inputs, a floating translucent sidebar, a glass top bar, a clean black hero for the next session (no purple gradients), quiet stat tiles and refined Learn, Practice, Grades, Review, Tutor, Library, Settings, HoldMyHand and Gantt screens. Light and dark mode both redone.
+- **Teaching, not repeating:** the pseudocode Watch walkthrough is now a two-pane lesson. Beside the pseudocode a teacher panel alternates **What this part does → The code → Line by line → Your turn → Worked example**, translating every loop, branch, input and calculation into plain English (e.g. `WHILE NOT validDates(checkIn, checkOut) OR checkOut <= checkIn OR nights(...) > 14` becomes three readable reasons the dates are rejected). Step controls follow the lesson blocks, not raw lines.
+- **Real-paper practice booklets:** Atlas practice booklets now render like Pearson BTEC papers — Myriad Pro, page frames, boxed section headings, marks/time headers, worked examples, tables and page footers — instead of stylised cards, clearly marked as Atlas-authored practice papers.
+- **Gantt Watch starts blank:** Watch mode opens on an empty Gantt chart and builds the plan step by step: calendar → first task → function points to effort → named engineer and rate → working days → labour and equipment cost → linked dependency → remaining work packages → milestone → forecast and budget conflict → exports.
+- **Skills installed:** `teacher-skill` (English) and `redesign-existing-projects` are installed under `~/.config/opencode/skills` and `.agents/skills`, and the Revision Guide Tutor skill now follows the Teacher Skill loop (understand → decide → teach one concept → manage → motivate).
+- **Small screens and reliability:** the responsive layout was rechecked at 390 px and 320 px with no horizontal overflow; all earlier undo/redo, four-port flowchart, booklet, offline Tutor and review fixes remain in place.
 
 ## What's new in v1.2.1
 

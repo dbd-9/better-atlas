@@ -563,21 +563,25 @@ export default function HmPaperPane({
         <div className="hm-paper-scroll">
           <div className="hm-generated-booklet">
             <div className="hm-gb-cover">
-              <span className="eyebrow">Atlas practice booklet · {lesson.paper_code}</span>
+              <div className="hm-gb-topline">
+                <span>{lesson.paper_code || 'Practice paper'}</span>
+                <span>{isPracticeFamily ? `${lesson.family_title || 'Atlas practice'} · Atlas practice paper` : lesson.variant_seed ? `Atlas practice variant ${lesson.variant_seed}` : 'Atlas practice paper'}</span>
+              </div>
+              <p className="hm-gb-kicker">BTEC Level 3 National in Computing · {lesson.unit_id === 'unit3' ? 'Unit 3' : 'Unit 4'}</p>
               <h3>{lesson.title}</h3>
-              <p>{lesson.subtitle}</p>
+              <p className="hm-gb-sub">{lesson.subtitle}</p>
               <div className="hm-gb-meta">
-                <span>{isPracticeFamily ? (lesson.family_title || 'Atlas-authored practice') : lesson.variant_seed ? `Generated variant ${lesson.variant_seed}` : 'Atlas practice'}</span>
                 <span>{lesson.total_marks} marks</span>
                 <span>{lesson.activities.length} activities</span>
+                <span>Part {lesson.unit_id === 'unit3' ? 'A and Part B' : 'A and Part B'}</span>
               </div>
-              <div className="hm-gb-warning">Atlas-authored practice booklet — not a Pearson paper. No official examiner report or matched mark scheme applies; checks give Atlas practice feedback only.</div>
+              <div className="hm-gb-warning">Atlas-authored practice paper — not an official Pearson paper. No official examiner report or matched mark scheme applies; checks give Atlas practice feedback only.</div>
             </div>
             <section className="hm-gb-page">
               <h4>{booklet?.heading || 'Set task brief & information'}</h4>
               {booklet ? (
                 <>
-                  {booklet.brief && <p>{booklet.brief}</p>}
+                  {booklet.brief && <p className="hm-gb-lead">{booklet.brief}</p>}
                   {Array.isArray(booklet.rules) && booklet.rules.length > 0 && (
                     <ul>{booklet.rules.map((r, i) => <li key={i}>{r}</li>)}</ul>
                   )}
@@ -592,6 +596,7 @@ export default function HmPaperPane({
                   ))}
                   {Array.isArray(booklet.examples) && booklet.examples.length > 0 && (
                     <div className="hm-gb-examples">
+                      <h5>Worked examples</h5>
                       {booklet.examples.map((ex, i) => <p key={i}><strong>{ex.prompt}</strong> {ex.answer}</p>)}
                     </div>
                   )}
@@ -617,13 +622,19 @@ export default function HmPaperPane({
                 </>
               )}
               {!isPracticeFamily && lesson.variation_notes?.length > 0 && <div className="hm-gb-variation"><strong>Deliberate changes from the original paper</strong><ul>{lesson.variation_notes.map((n: string, i: number) => <li key={i}>{n}</li>)}</ul></div>}
+              <div className="hm-gb-pfooter"><span>{lesson.paper_code || 'Atlas practice'}</span><span>Practice paper — not an official Pearson paper</span></div>
             </section>
-            {lesson.activities.map(act => (
-              <section key={act.id} className={cls('hm-gb-page', act.id === activeActivity.id && 'active')}>
-                <div className="hm-gb-act-head"><span className="badge outline">{act.part}</span><h4>{act.title}</h4><span className="hm-gb-marks">{act.marks} marks · {act.advised_minutes} min</span></div>
-                <p>{act.requirement}</p>
-                <p className="card-sub">{act.brief}</p>
-                <button type="button" className="btn btn-secondary btn-sm" onClick={() => onOpenActivity?.(act.id)}>Open {act.short_title} workspace</button>
+            {lesson.activities.map((act, mi) => (
+              <section key={act.id} className={cls('hm-gb-page', 'hm-gb-activity', act.id === activeActivity.id && 'active')}>
+                <div className="hm-gb-act-head">
+                  <span className="hm-gb-part">{act.part || `Part ${String.fromCharCode(65 + (mi > 1 ? 1 : 0))}`}</span>
+                  <h4>{act.title}</h4>
+                  <span className="hm-gb-marks">{act.marks} marks · {act.advised_minutes} min</span>
+                </div>
+                <p className="hm-gb-req">{act.requirement}</p>
+                {act.brief && <p className="hm-gb-brief">{act.brief}</p>}
+                <button type="button" className="btn btn-secondary btn-sm hm-gb-open" onClick={() => onOpenActivity?.(act.id)}>Open {act.short_title} workspace</button>
+                <div className="hm-gb-pfooter"><span>{lesson.paper_code || 'Atlas practice'}</span><span>Activity {mi + 1} of {lesson.activities.length}</span></div>
               </section>
             ))}
           </div>

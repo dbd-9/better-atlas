@@ -2,8 +2,9 @@
 
 Atlas is a local-first revision hub for **Pearson BTEC Level 3 National in Computing** (Unit 3 · 31770H and Unit 4 · 31771H). It runs on your computer, stores everything in one local `data/` folder, and starts in **Offline** mode until you choose a provider.
 
-- **Current release:** [Atlas v1.2.1](https://github.com/danisyntax/atlas/releases/tag/v1.2.1) ([source ZIP](https://github.com/danisyntax/atlas/releases/download/v1.2.1/atlas-v1.2.1-source.zip), [checksums](https://github.com/danisyntax/atlas/releases/download/v1.2.1/SHA256SUMS.txt))
-- **Branches:** [`devbranch`](https://github.com/danisyntax/atlas/tree/devbranch) contains the v1.2.1 release; [`main`](https://github.com/danisyntax/atlas/tree/main) remains at v1.1.0.
+- **Current stable release:** [Atlas v1.2.1](https://github.com/danisyntax/atlas/releases/tag/v1.2.1) ([source ZIP](https://github.com/danisyntax/atlas/releases/download/v1.2.1/atlas-v1.2.1-source.zip), [checksums](https://github.com/danisyntax/atlas/releases/download/v1.2.1/SHA256SUMS.txt))
+- **⚠️ Pre-release (testing only, seriously unstable and buggy — not a release):** [Atlas v1.3.0-unstable](https://github.com/danisyntax/atlas/releases/tag/v1.3.0-unstable) on `devbranch`
+- **Branches:** [`devbranch`](https://github.com/danisyntax/atlas/tree/devbranch) contains the v1.3.0-unstable pre-release (testing only — not a release); [`main`](https://github.com/danisyntax/atlas/tree/main) remains at v1.1.0.
 - **Full documentation:** [README](https://github.com/danisyntax/atlas/blob/v1.2.1/README.md)
 
 ## 1. Run from the source ZIP (recommended for a new install)
@@ -37,7 +38,7 @@ cd atlas
 ./scripts/start.sh
 ```
 
-Use `--branch devbranch` instead if you want the development branch, which contains the v1.2.1 updates.
+Use `--branch devbranch` instead if you want the development branch, which contains the unstable v1.3.0-unstable pre-release (not a release).
 
 ### Upgrading an existing checkout
 
@@ -72,7 +73,17 @@ Open **http://127.0.0.1:8000**. The container mounts `./data` at `/app/data`; co
 
 Everything except live AI answers and optional web search works fully offline. To use AI, open **Settings → AI & mode** or the setup assistant, choose a provider preset (OpenCode, OpenAI/Codex, DeepSeek, Z.ai/GLM, Google Gemini, Ollama or a custom endpoint), paste your own API key and press **Save and test**. Keys are stored only in your local SQLite database (or `.env` for OpenCode) and are masked in the UI. Check the [provider documentation](https://github.com/danisyntax/atlas/blob/v1.2.1/README.md#offline--online-mode-providers--credentials) for endpoints and custom JSON.
 
-## 6. What’s new in v1.2.1
+## 6. ⚠️ Unstable pre-release — v1.3.0-unstable (not a release)
+
+> **Warning:** v1.3.0-unstable on `devbranch` is a **pre-release**, **seriously unstable and buggy**. It is not a release — v1.2.1 remains the current stable release.
+
+- **Apple.com redesign of the whole site:** SF typography, flat surfaces, hairline borders, pill buttons, floating glass sidebar and top bar, redesigned Dashboard hero, Learn, Practice, Grades, Review, Tutor, Library, Settings, HoldMyHand and Gantt chrome (light and dark).
+- **Pseudocode teacher panel:** Watch mode now explains each block in plain English beside the pseudocode — What this part does → code snippet → line by line → your turn → worked example.
+- **Pearson-style practice papers:** practice booklets look like real exam papers (Myriad Pro, page frames, boxed headings, marks headers, worked examples) and stay clearly labelled as Atlas-authored practice.
+- **Gantt Watch builds from blank:** an empty chart becomes a schedule step by step (calendar, first task, effort, resource, duration, cost, dependency, remaining work packages, milestone, forecast/conflict, export).
+- **Teacher and redesign skills installed:** `teacher-skill` (English) and `redesign-existing-projects`; the Tutor follows the Teacher Skill loop.
+
+## What’s new in v1.2.1
 
 - **Undo/redo fixed:** Cmd/Ctrl+Z, Shift+Cmd/Ctrl+Z and Ctrl+Y work on the flowchart canvas and in the pseudocode editor (with visible Undo/Redo buttons), and in test plan, PID, evaluation and annotation text fields.
 - **Four connection dots back:** drag from any of the four dots on a flowchart shape to another shape to add an arrow (click-to-connect fallback for touch). New shapes avoid overlaps and the inspector.

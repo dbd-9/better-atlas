@@ -4,6 +4,7 @@ import { cls } from '../utils'
 import { usePreferences } from '../preferences'
 import { undoRedoAction } from '../platform'
 import { firstDivergence, runTraceScript, simulatePseudocodeTrace, traceFlowchart, type TraceEvent } from './flowTrace'
+import { explainRange } from './pseudoTeach'
 import {
   cleanInlineText,
   HighlightedPseudocode,
@@ -54,6 +55,14 @@ export default function HmPseudocode({
   const workedLines: { id: string; indent: number; text: string; node: string }[] = activity.worked?.pseudocode || []
   const workedFlow = activity.worked?.flowchart || { nodes: [], edges: [] }
   const stepsExt = (activity.steps || []) as HmStepExt[]
+  const hasStepFrames = stepsExt.some(st => Array.isArray((st.frame as any)?.pseudocode_lines))
+  const stepBounds = (idx: number): [number, number] => {
+    const st = stepsExt[Math.max(0, Math.min(stepsExt.length - 1, idx))]
+    const r = (st?.frame as any)?.pseudocode_lines
+    if (Array.isArray(r) && r.length === 2) return [Math.max(1, Number(r[0])), Math.min(Math.max(1, workedLines.length), Number(r[1]))]
+    return [1, Math.max(1, workedLines.length)]
+  }
+  const lineForStep = (idx: number) => Math.max(0, Math.min(Math.max(0, workedLines.length - 1), stepBounds(idx)[1] - 1))
   const isTypingPseudo = lesson.facts.min_chars !== undefined && lesson.facts.max_chars !== undefined && Number.isFinite(Number(lesson.facts.min_chars)) && Number.isFinite(Number(lesson.facts.max_chars))
   const min = isTypingPseudo ? Number(lesson.facts.min_chars) : 5
   const max = isTypingPseudo ? Number(lesson.facts.max_chars) : 15
@@ -86,16 +95,11 @@ export default function HmPseudocode({
   const learnerLines: string[] = learnerText.split('\n')
 
   useEffect(() => {
-    setRevealIdx(0); setPlaying(false); setWatchWhy(false); setSelectedLine(null); setTraceStep(0); setTraceOpen(false)
+    setRevealIdx(stepsExt.length && Array.isArray((stepsExt[0]?.frame as any)?.pseudocode_lines) ? lineForStep(0) : 0)
+    setPlaying(false); setWatchWhy(false); setSelectedLine(null); setTraceStep(0); setTraceOpen(false)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activity.id, lesson.id])
 
-  useEffect(() => {
-    if (!isWatch || !playing) return
-    if (revealIdx >= workedLines.length - 1) { setPlaying(false); return }
-    const delay = Math.max(220, (prefs?.holdmyhand?.manual_stepping ? 1500 : 880) / watchSpeed)
-    const t = window.setTimeout(() => setRevealIdx(i => Math.min(workedLines.length - 1, i + 1)), delay)
-    return () => window.clearTimeout(t)
-  }, [isWatch, playing, revealIdx, workedLines.length, watchSpeed, prefs?.holdmyhand?.manual_stepping])
 
   const activeWorkedLine = useMemo(() => {
     if (isWatch) return workedLines[Math.min(revealIdx, workedLines.length - 1)]
@@ -127,6 +131,20 @@ export default function HmPseudocode({
   }, [revealIdx, activeWorkedLine?.node, stepsExt])
 
   const watchStep = stepsExt[activeStepIdx] || stepsExt[0]
+
+  useEffect(() => {
+    if (!isWatch || !playing) return
+    if (hasStepFrames && stepsExt.length) {
+      if (activeStepIdx >= stepsExt.length - 1) { setPlaying(false); return }
+      const delay = Math.max(600, (prefs?.holdmyhand?.manual_stepping ? 2200 : 2600) / watchSpeed)
+      const t = window.setTimeout(() => setRevealIdx(lineForStep(activeStepIdx + 1)), delay)
+      return () => window.clearTimeout(t)
+    }
+    if (revealIdx >= workedLines.length - 1) { setPlaying(false); return }
+    const delay = Math.max(220, (prefs?.holdmyhand?.manual_stepping ? 1500 : 880) / watchSpeed)
+    const t = window.setTimeout(() => setRevealIdx(i => Math.min(workedLines.length - 1, i + 1)), delay)
+    return () => window.clearTimeout(t)
+  }, [isWatch, playing, revealIdx, activeStepIdx, hasStepFrames, stepsExt.length, workedLines.length, watchSpeed, prefs?.holdmyhand?.manual_stepping])
 
   useEffect(() => {
     if (isWatch) onStepChange?.(activeStepIdx, watchStep)
@@ -268,31 +286,45 @@ export default function HmPseudocode({
 
   return (
     <div className="hm-pseudo-tool">
-      {isWatch && activeWorkedLine && (
-        <WatchStepBar
-          index={revealIdx}
-          total={workedLines.length}
-          title={humanizeId(activeWorkedLine.node) || watchStep?.title || 'Pseudocode step'}
-          cue={activeWorkedLine.text}
-          playing={playing}
-          speed={watchSpeed}
-          onSpeed={setWatchSpeed}
-          onReplay={() => { setRevealIdx(0); setPlaying(false) }}
-          onBack={() => { setPlaying(false); setRevealIdx(i => Math.max(0, i - 1)) }}
-          onNext={() => { setPlaying(false); setRevealIdx(i => Math.min(workedLines.length - 1, i + 1)) }}
-          onTogglePlay={() => setPlaying(p => !p)}
-          whyOpen={watchWhy}
-          onToggleWhy={() => setWatchWhy(v => !v)}
-          whyContent={
-            <>
-              <p>{cleanInlineText(watchStep?.depth?.[depth] || watchStep?.why)}</p>
-              <p className="card-sub">Matches flowchart step: <strong>{humanizeId(activeWorkedLine.node)}</strong>.</p>
-            </>
-          }
-        />
-      )}
+      {isWatch && activeWorkedLine && (() => {
+        const stepMode = hasStepFrames && stepsExt.length > 0
+        const idx = stepMode ? activeStepIdx : revealIdx
+        const total = stepMode ? stepsExt.length : workedLines.length
+        const [a, b] = stepMode ? stepBounds(idx) : [revealIdx + 1, revealIdx + 1]
+        const st = stepMode ? stepsExt[idx] : watchStep
+        const titleText = st?.title || humanizeId(activeWorkedLine.node) || 'Pseudocode block'
+        const cueText = stepMode ? `Lines ${a}–${b} · ${humanizeId(workedLines[a - 1]?.node || activeWorkedLine.node)}` : activeWorkedLine.text
+        const go = (next: number) => {
+          setPlaying(false)
+          if (stepMode) setRevealIdx(lineForStep(Math.max(0, Math.min(stepsExt.length - 1, next))))
+          else setRevealIdx(Math.max(0, Math.min(workedLines.length - 1, next)))
+        }
+        return (
+          <WatchStepBar
+            index={idx}
+            total={total}
+            title={titleText}
+            cue={cueText}
+            playing={playing}
+            speed={watchSpeed}
+            onSpeed={setWatchSpeed}
+            onReplay={() => go(0)}
+            onBack={() => go(idx - 1)}
+            onNext={() => go(idx + 1)}
+            onTogglePlay={() => setPlaying(p => !p)}
+            whyOpen={watchWhy}
+            onToggleWhy={() => setWatchWhy(v => !v)}
+            whyContent={
+              <>
+                <p>{cleanInlineText(st?.why || st?.goal || '')}</p>
+                <p className="card-sub">Matches flowchart step: <strong>{humanizeId(activeWorkedLine.node)}</strong>.</p>
+              </>
+            }
+          />
+        )
+      })()}
 
-      <div className="hm-pseudo-layout">
+      <div className={cls('hm-pseudo-layout', isWatch && 'watch-layout')}>
         <div className="hm-pseudo-editor-card">
           <div className="hm-pseudo-head">
             <strong><Code2 size={14} /> {isWatch ? 'Pseudocode walkthrough' : 'Your pseudocode'}</strong>
@@ -312,12 +344,15 @@ export default function HmPseudocode({
           {isWatch ? (
             <div className="hm-pseudo-lines" role="list" aria-label="Worked pseudocode lines" style={{ fontSize: `${codeFontSize}px` }}>
               {workedLines.slice(0, revealIdx + 1).map((l, i) => {
-                const active = i === revealIdx
+                const lineNo = i + 1
+                const [arFrom, arTo] = isWatch && hasStepFrames && stepsExt.length ? stepBounds(activeStepIdx) : [revealIdx + 1, revealIdx + 1]
+                const active = isWatch ? (lineNo >= arFrom && lineNo <= arTo) : i === revealIdx
+                const activeEdge = isWatch ? i === revealIdx : false
                 const synced = l.node === highlightNodeId || l.id === selectedLine
                 return (
                   <button
                     type="button" role="listitem" key={l.id}
-                    className={cls('hm-pseudo-line', active && 'active', synced && 'synced')}
+                    className={cls('hm-pseudo-line', active && 'active', activeEdge && 'active-edge', synced && 'synced')}
                     style={{ paddingLeft: 42 + l.indent * 20 }}
                     onClick={() => { setSelectedLine(l.id); onSelectNode?.(l.node) }}
                   >
@@ -366,7 +401,74 @@ export default function HmPseudocode({
           )}
         </div>
 
-        {!examLocked && (
+        {isWatch && activeWorkedLine && (() => {
+          const stepMode = hasStepFrames && stepsExt.length > 0
+          const [fromLine, toLine] = stepMode ? stepBounds(activeStepIdx) : [1, Math.max(1, revealIdx + 1)]
+          const notes = explainRange(workedLines, fromLine, toLine)
+          const snippetLines = workedLines.slice(fromLine - 1, toLine)
+          const facts: any = lesson.facts || {}
+          const example = (Array.isArray(facts.worked_examples) && facts.worked_examples[0]) || (Array.isArray(facts.booklet?.examples) && facts.booklet.examples[0]) || null
+          const flowNode = activeWorkedLine.node || (Array.isArray(watchStep?.frame?.active_ids) ? String(watchStep?.frame?.active_ids[0] || '') : '')
+          const pred = watchStep?.prediction
+          const why = cleanInlineText(watchStep?.why || '')
+          const goal = cleanInlineText(watchStep?.goal || '')
+          return (
+            <aside className="hm-teach-panel" aria-label="Explanation">
+              <div className="hm-teach-head">
+                <span className="hm-teach-eyebrow">Explanation</span>
+                <h3>{watchStep?.title || humanizeId(flowNode) || 'Pseudocode block'}</h3>
+                <p className="hm-teach-progress">Step {Math.min(Math.max(1, stepsExt.length), activeStepIdx + 1)} of {stepsExt.length || 1} · Lines {fromLine}–{toLine}</p>
+              </div>
+              <section className="hm-teach-block">
+                <span className="hm-teach-label">What this part does</span>
+                <p>{goal || humanizeId(flowNode)}</p>
+                {why && why !== goal && <p className="hm-teach-why">{why}</p>}
+              </section>
+              <section className="hm-teach-block">
+                <span className="hm-teach-label">The code</span>
+                <pre className="hm-teach-snippet" aria-label="Pseudocode for this step">
+                  {snippetLines.map((l, i) => (
+                    <span key={l.id || i} className="hm-teach-snippet-line">
+                      <em>{fromLine + i}</em>
+                      <code style={{ paddingLeft: (l.indent || 0) * 12 }}><HighlightedPseudocode text={l.text} enabled={uiPrefs.syntaxColours} /></code>
+                    </span>
+                  ))}
+                </pre>
+              </section>
+              <section className="hm-teach-block">
+                <span className="hm-teach-label">Line by line</span>
+                <ol className="hm-teach-notes">
+                  {notes.map(n => (
+                    <li key={n.line}><code>{n.code.trim() || ' '}</code><p>{n.meaning}</p></li>
+                  ))}
+                </ol>
+              </section>
+              {pred?.prompt && (
+                <section className="hm-teach-block">
+                  <span className="hm-teach-label">Your turn</span>
+                  <details className="hm-teach-predict">
+                    <summary>{cleanInlineText(pred.prompt)}</summary>
+                    <p><strong>{cleanInlineText(pred.answer)}</strong></p>
+                    {pred.explanation && <p className="hm-teach-why">{cleanInlineText(pred.explanation)}</p>}
+                  </details>
+                </section>
+              )}
+              {example && (
+                <section className="hm-teach-block">
+                  <span className="hm-teach-label">Worked example</span>
+                  {(example.input || example.prompt) && <p><strong>{cleanInlineText(example.input || example.prompt)}</strong></p>}
+                  {example.working && <p className="hm-teach-why">{cleanInlineText(example.working)}</p>}
+                  {(example.result || example.answer) && <p className="hm-teach-result">{cleanInlineText(example.result || example.answer)}</p>}
+                </section>
+              )}
+              <div className="hm-teach-flowlink">
+                <Sparkles size={12} /> Flowchart step: <strong>{humanizeId(flowNode) || watchStep?.title || '—'}</strong>
+              </div>
+            </aside>
+          )
+        })()}
+
+        {!examLocked && !isWatch && (
           <div className="hm-pseudo-sync">
             <div className="hm-sync-card">
               <span className="hm-card-label"><Sparkles size={12} /> Flowchart link</span>

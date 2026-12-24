@@ -14,6 +14,7 @@ import {
   fmtDate, humanDate, money, moveTask, parseDate, shiftWorking, type BudgetAlternative, type ComputedProject,
   type ComputedResource, type ComputedTask, type GanttProject, type GanttResource, type GanttTask,
 } from './ganttEngine'
+import { buildWatchProject, watchStage, watchViewForStage } from './watchProject'
 import './gantt.css'
 
 export interface GanttStudioProps {
@@ -26,7 +27,7 @@ export interface GanttStudioProps {
   backHref?: string
   backLabel?: string
   onSubmitRequest?: () => void
-  watchSteps?: { title: string; goal?: string; depth?: Record<string, string>; prediction?: { prompt: string; answer: string; explanation: string }; evidence?: { page?: any; quote?: string; explanation?: string }; why?: string }[]
+  watchSteps?: { title: string; goal?: string; depth?: Record<string, string>; prediction?: { prompt: string; answer: string; explanation: string }; evidence?: { page?: any; quote?: string; explanation?: string }; why?: string; frame?: { tool_state?: any; [key: string]: any } }[]
 }
 
 type RibbonTab = 'file' | 'task' | 'resource' | 'report' | 'project' | 'view' | 'format'
@@ -141,7 +142,12 @@ export default function GanttStudio({
   const rootRef = useRef<HTMLDivElement>(null)
   const dragRef = useRef<{ taskId: string; startX: number; moved: boolean } | null>(null)
 
-  const computed = useMemo(() => computeProject(project), [project])
+  const watchDisplayProject = useMemo(
+    () => (mode === 'watch' && watchSteps?.length ? buildWatchProject(initialProject, watchIdx, watchSteps) : null),
+    [mode, initialProject, watchSteps, watchIdx],
+  )
+  const displayProject = watchDisplayProject || project
+  const computed = useMemo(() => computeProject(displayProject), [displayProject])
   const taskById = useMemo(() => new Map(computed.tasks.map(t => [t.id, t])), [computed])
   const selectedTask = selectedId ? taskById.get(selectedId) || null : null
   const resourceById = useMemo(() => new Map(computed.resources.map(r => [r.id, r])), [computed])
@@ -152,6 +158,7 @@ export default function GanttStudio({
   }, [project.budget])
 
   useEffect(() => {
+    if (mode === 'watch') return
     onChange?.(project, computed)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [project])
@@ -162,28 +169,32 @@ export default function GanttStudio({
     return () => document.removeEventListener('fullscreenchange', onFs)
   }, [])
 
-  // Watch mode walks logically from the brief → working task t3 (10 × 8 h = 80 h → 10 days → £2,800 @ £35/h) → timeline → cost overrun → resources.
+  // Watch mode builds the schedule from a blank chart, stage by stage
+  // (brief → calendar → first task → function points → resource → duration → cost → dependency → full plan).
   const applyWatchStep = useCallback((idx: number) => {
-    const plan = [
-      { id: 't3', view: 'gantt' as const, pane: 'sheet' as const, col: 'name' },
-      { id: 't3', view: 'gantt' as const, pane: 'details' as const, col: 'work_hours' },
-      { id: 't3', view: 'gantt' as const, pane: 'chart' as const, col: 'predecessors' },
-      { id: 't9', view: 'reports' as const, pane: 'sheet' as const, col: 'name' },
-      { id: 't3', view: 'resources' as const, pane: 'sheet' as const, col: 'name' },
-    ]
-    const stop = plan[Math.min(idx, plan.length - 1)] || plan[plan.length - 1]
-    if (taskById.has(stop.id)) { setSelectedId(stop.id); setSelectedIds([stop.id]) }
-    setView(stop.view)
-    setMobilePane(stop.pane)
-    if (stop.view === 'reports') setReportKey('cost')
-    if (stop.view === 'gantt' && stop.pane === 'sheet') setActiveCell({ taskId: stop.id, col: stop.col })
-  }, [taskById])
+    const { stage, ts } = watchStage(watchSteps as any[], idx)
+    const viewPlan = watchViewForStage(stage)
+    const tasks = computed.tasks
+    const wanted = String(ts.task_id || '')
+    const pick = wanted && tasks.some(t => t.id === wanted) ? wanted : (tasks[0]?.id || '')
+    if (pick) { setSelectedId(pick); setSelectedIds([pick]) } else { setSelectedId(''); setSelectedIds([]) }
+    setView(viewPlan.view)
+    setMobilePane(viewPlan.pane)
+    if (viewPlan.reportKey) setReportKey(viewPlan.reportKey)
+    if (viewPlan.ribbon) setRibbonTab(viewPlan.ribbon)
+    setCriticalOn(Boolean(viewPlan.critical))
+    if (viewPlan.view === 'gantt' && viewPlan.pane === 'sheet' && pick) {
+      setActiveCell({ taskId: pick, col: 'name' })
+    } else {
+      setActiveCell(null)
+    }
+  }, [computed, watchSteps])
 
   useEffect(() => {
     if (mode !== 'watch' || !watchSteps?.length) return
     applyWatchStep(watchIdx)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [watchIdx, mode, watchSteps?.length, watchReplayKey])
+  }, [watchIdx, mode, watchSteps?.length, watchReplayKey, computed])
 
   useEffect(() => {
     if (mode !== 'watch' || !watchSteps?.length || !watchPlaying) return
@@ -1005,7 +1016,7 @@ export default function GanttStudio({
             </div>
           )
         })}
-        {!visibleTasks.length && <div className="gantt-empty"><ListTree size={22} /><strong>No tasks yet</strong><span>Use <b>Add task</b> or import an MPP/XML project to begin.</span></div>}
+        {!visibleTasks.length && <div className="gantt-empty"><ListTree size={22} /><strong>{mode === 'watch' ? 'Blank Gantt chart' : 'No tasks yet'}</strong><span>{mode === 'watch' ? 'Press Next to set the working calendar and create the first task.' : <>Use <b>Add task</b> or import an MPP/XML project to begin.</>}</span></div>}
       </div>
     </div>
   )
