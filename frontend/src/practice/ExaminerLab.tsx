@@ -8,10 +8,10 @@ import { cls } from '../utils'
 import '../exam/exam.css'
 
 interface Band { band: number; low: number; high: number; text: string }
-interface Example { id: string; activity_id: string; label: string; max: number; bands: number; answer: string; source: string; rubric: { bands: Band[] } }
+interface Example { id: string; activity_id: string; label: string; max: number; bands: number; answer: string; source: string; shown: string; rubric: { bands: Band[] } }
 interface Verdict { right: boolean; off: number; mark: number; max: number; band: number; commentary: string; source: string }
 
-export default function ExaminerLab() {
+export default function ExaminerLab({ unit }: { unit: 'unit3' | 'unit4' }) {
   const navigate = useNavigate()
   const { toast } = useToast()
   const [items, setItems] = useState<Example[] | null>(null)
@@ -25,9 +25,9 @@ export default function ExaminerLab() {
 
   const load = () => {
     setError('')
-    get('/practice/examiner').then((d) => { setItems(d.examples); setTally({ right: d.right, seen: d.seen }) }).catch((e) => setError(e.message))
+    get(`/practice/examiner?unit_id=${unit}`).then((d) => { setItems(d.examples); setTally({ right: d.right, seen: d.seen }) }).catch((e) => setError(e.message))
   }
-  useEffect(load, [])
+  useEffect(load, [unit])
 
   if (error) return <div className="card"><ErrorState message={error} onRetry={load} /></div>
   if (!items) return <div className="card card-pad"><div className="empty-state"><Spinner size={22} /><p>Reading your examiner reports…</p></div></div>
@@ -36,7 +36,7 @@ export default function ExaminerLab() {
       <div className="card card-pad"><div className="empty-state">
         <div className="empty-icon"><Scale /></div>
         <h3>No marked answers yet</h3>
-        <p>Add Unit 4 examiner reports to your Library. Atlas pulls out the student answers and their marks.</p>
+        <p>{unit === 'unit3' ? 'Unit 3 answers are pictures in the reports, so they need typing up before Atlas can use them.' : 'Add Unit 4 examiner reports to your Library. Atlas pulls out the student answers and their marks.'}</p>
         <button className="btn btn-primary" onClick={() => navigate('/library')}>Open Library</button>
       </div></div>
     )
@@ -67,11 +67,11 @@ export default function ExaminerLab() {
         <header>
           <div>
             <h2>{item.label}</h2>
-            <p className="card-sub">A real student answer, marked out of {item.max}. Tables and screenshots are shown as text.</p>
+            <p className="card-sub">A real student answer, marked out of {item.max}. Tables and screenshots are shown as text.{item.shown && ` Shown here: ${item.shown.charAt(0).toLowerCase()}${item.shown.slice(1)}.`}</p>
           </div>
           <span className="badge outline">{tally.right} right of {tally.seen}</span>
         </header>
-        <pre className={cls(item.activity_id === 'u4-evaluation' && 'prose')} tabIndex={0} aria-label="Student answer">{item.answer}</pre>
+        <pre className={cls(['u4-evaluation', 'u3-email'].includes(item.activity_id) && 'prose')} tabIndex={0} aria-label="Student answer">{item.answer}</pre>
       </div>
       <div className="card card-pad ex-guess">
         <h3>{verdict ? (verdict.right ? 'You agreed with the examiner' : 'The examiner disagreed') : 'Which band did it get?'}</h3>

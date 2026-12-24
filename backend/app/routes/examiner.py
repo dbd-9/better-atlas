@@ -8,16 +8,28 @@ from fastapi import APIRouter, Body, HTTPException
 from ..db import get_db
 from ..examiner import examples
 from ..game import latest_reward
-from ..marking import ACTIVITIES, public_rubric
+from ..marking import ACTIVITIES, band_for
 from .common import _save_attempt
 
 router = APIRouter()
 HIDDEN = ("mark", "band", "commentary")
 
 
-def _rounds(conn: Any) -> list[dict[str, Any]]:
-    """Only work marked on one grid has a single band to guess."""
-    return [e for e in examples(conn) if len(ACTIVITIES[e["activity_id"]]["criteria"]) == 1]
+def _rounds(conn: Any, unit_id: str = "") -> list[dict[str, Any]]:
+    """One round for each mark given, so an email marked in four parts is four rounds."""
+    out = []
+    for e in examples(conn):
+        activity = ACTIVITIES[e["activity_id"]]
+        for c in activity["criteria"]:
+            if c["id"] not in e["marks"] or unit_id not in ("", e["unit_id"]):
+                continue
+            mark, band = e["marks"][c["id"]], band_for(c, e["marks"][c["id"]])
+            whole = len(e["marks"]) > 1
+            out.append({
+                **e, "id": f"{e['id']}-{c['id']}" if whole else e["id"], "label": f"{activity['label']} · {c['label']}" if whole else e["label"],
+                "mark": mark, "max": c["max"], "band": band["band"] if band else 0, "bands": len(c["bands"]), "rubric": c,
+            })
+    return out
 
 
 def _guesses(conn: Any) -> dict[str, float]:
@@ -25,10 +37,10 @@ def _guesses(conn: Any) -> dict[str, float]:
 
 
 @router.get("/api/practice/examiner")
-def list_examples() -> dict[str, Any]:
+def list_examples(unit_id: str = "") -> dict[str, Any]:
     with get_db() as conn:
-        found, guesses = _rounds(conn), _guesses(conn)
-    items = [{**{k: v for k, v in e.items() if k not in (*HIDDEN, "marks")}, "rubric": public_rubric(e["activity_id"])["criteria"][0]} for e in found]
+        found, guesses = _rounds(conn, unit_id), _guesses(conn)
+    items = [{k: v for k, v in e.items() if k not in (*HIDDEN, "marks")} for e in found]
     items.sort(key=lambda e: (e["id"] in guesses, e["id"]))
     right = sum(1 for e in found if guesses.get(e["id"]) == 10)
     return {"examples": items, "seen": sum(1 for e in found if e["id"] in guesses), "right": right}
@@ -46,6 +58,6 @@ def guess(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
         off = abs(band - max(1, example["band"]))
         result = {"right": off == 0, "off": off, **{k: example[k] for k in HIDDEN}, "max": example["max"], "source": example["source"]}
         if example["id"] not in _guesses(conn):  # only a first guess counts
-            _save_attempt(conn, "examiner", example["id"], {0: 10, 1: 5}.get(off, 0), {"band": band}, {"band": example["band"], "mark": example["mark"]}, "unit4")
+            _save_attempt(conn, "examiner", example["id"], {0: 10, 1: 5}.get(off, 0), {"band": band}, {"band": example["band"], "mark": example["mark"]}, example["unit_id"])
             result["reward"] = latest_reward(conn)
         return result

@@ -17,10 +17,11 @@ MAX_ANSWER = 24_000
 MAX_SCENARIO = 12_000
 MIN_WORDS = 8
 # How far either side of the AI's mark to show. Set from 44 answers not used to write the prompt, so that
-# about 8 in 10 examiner marks fall inside. Unit 3 has too few marked answers to check, so its ranges are a guess.
+# about 8 in 10 examiner marks fall inside. Unit 3 was set the same way from 38 extracts in the examiner reports,
+# 8 to 10 for each activity, so its ranges are rougher. None of those had a cost plan to check.
 SPREAD = {
     "u4-flowchart": 2, "u4-pseudocode": 2, "u4-testplan": 1, "u4-code": 4, "u4-testing": 2, "u4-evaluation": 4,
-    "u3-pid": 4, "u3-plans": 3, "u3-checkpoint": 2, "u3-email": 4,
+    "u3-pid": 4, "u3-plans": 3, "u3-checkpoint": 3, "u3-email": 5,
 }
 
 
@@ -230,13 +231,15 @@ def mark(activity_id: str, answer: str, scenario: str = "", examples: list[dict[
         {"role": "system", "content": "You are an experienced, fair exam marker. You reply with JSON only."},
         {"role": "user", "content": _prompt(activity, answer, scenario or "", _anchors(activity_id, answer) if examples is None else examples)},
     ]
-    try:
-        parsed = _parse(ai.chat_completion(messages, temperature=0.0, max_tokens=5000), activity, answer)
-    except ai.AIError as exc:
-        return _unmarked(activity, "error", str(exc)[:240])
-    except (ValueError, TypeError):
-        return _unmarked(activity, "error", "The AI’s reply couldn’t be read. Try again.")
-    return result(activity, parsed["criteria"], parsed["next_fix"], "ai")
+    for _ in range(2):  # about 1 reply in 20 can't be read, and asking again nearly always works
+        try:
+            parsed = _parse(ai.chat_completion(messages, temperature=0.0, max_tokens=5000), activity, answer)
+        except ai.AIError as exc:
+            return _unmarked(activity, "error", str(exc)[:240])
+        except (ValueError, TypeError):
+            continue
+        return result(activity, parsed["criteria"], parsed["next_fix"], "ai")
+    return _unmarked(activity, "error", "The AI’s reply couldn’t be read. Try again.")
 
 
 def result(activity: dict[str, Any], criteria: list[dict[str, Any]], next_fix: str, marked_by: str) -> dict[str, Any]:

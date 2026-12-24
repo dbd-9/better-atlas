@@ -83,6 +83,19 @@ test('costing, Unit 3 marking and Beat the examiner open and fit', async ({ page
 
   await page.goto(server + '/practice?tab=examiner')
   await expect(page.getByText('No marked answers yet')).toBeVisible()
+  // Unit 3 rounds come from the same tool, one section at a time.
+  await page.route('**/api/practice/examiner?unit_id=unit3', (route) => route.fulfill({ json: { seen: 0, right: 0, examples: [{
+    id: 'ex_1', unit_id: 'unit3', activity_id: 'u3-pid', label: 'Activity 1 · PID · Risk planning', max: 6, bands: 2, source: 'June 2030 examiner report', shown: 'Excerpt',
+    answer: 'Risk | Probability | Impact | Severity | Contingency Plan\nCabling arrives late | 2 | 3 | 6 | Order from a second supplier',
+    rubric: { bands: [{ band: 1, low: 1, high: 3, text: 'Generic risks.' }, { band: 2, low: 4, high: 6, text: 'Risks from the scenario.' }] },
+  }] } }))
+  await page.goto(server + '/practice?unit=unit3')
+  await page.getByRole('button', { name: /Beat the examiner/ }).click()
+  await expect(page.getByRole('heading', { name: /Risk planning/ })).toBeVisible()
+  await expect(page.getByText('Shown here: excerpt.')).toBeVisible()
+  await expect(page.getByText('Unit 3 practice')).toBeVisible()
+  await fits(page)
+  await shot('examiner-unit3')
   await page.goto(server + '/practice?unit=unit4')
   await expect(page.getByRole('heading', { name: 'Timed mock' })).toBeVisible()
   await fits(page)

@@ -72,21 +72,23 @@ def parse_report(text: str, source: str) -> tuple[dict[str, Any], ...]:
     return tuple(out)
 
 
-def _example(activity_id: str, answer: str, marks: dict[str, int], commentary: str, source: str) -> dict[str, Any]:
+def _example(activity_id: str, answer: str, marks: dict[str, int], commentary: str, source: str, shown: str = "") -> dict[str, Any]:
+    """One marked answer. `marks` can cover part of an activity, such as the risk table of a PID."""
     activity = ACTIVITIES[activity_id]
+    grids = [c for c in activity["criteria"] if c["id"] in marks]
     total = sum(marks.values())
-    grid = {"max": activity["max"], "bands": activity["criteria"][0]["bands"]}
-    band = band_for(grid, total) if len(activity["criteria"]) == 1 else None
+    band = band_for(grids[0], total) if len(grids) == 1 else None
+    part = f" · {grids[0]['label']}" if len(grids) == 1 < len(activity["criteria"]) else ""
     return {
         "id": "ex_" + hashlib.sha1(f"{activity_id}{answer}".encode()).hexdigest()[:12],
-        "unit_id": activity["unit_id"], "activity_id": activity_id, "label": activity["label"], "max": activity["max"],
-        "answer": answer, "mark": total, "marks": marks, "band": band["band"] if band else 0, "bands": len(grid["bands"]),
-        "commentary": commentary[:900 * len(marks)], "source": source,
+        "unit_id": activity["unit_id"], "activity_id": activity_id, "label": activity["label"] + part, "max": sum(c["max"] for c in grids),
+        "answer": answer, "mark": total, "marks": marks, "band": band["band"] if band else 0, "bands": len(grids[0]["bands"]),
+        "commentary": commentary[:900 * len(marks)], "source": source, "shown": shown,
     }
 
 
 def transcribed() -> list[dict[str, Any]]:
-    """Full answers typed up from the reports, if the learner has that file. Bad entries are skipped."""
+    """Answers and single sections typed up from the reports, if the learner has that file. Bad entries are skipped."""
     try:
         rows = json.loads((config.DATA_DIR / "marked_examples.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -98,8 +100,9 @@ def transcribed() -> list[dict[str, Any]]:
         if not isinstance(marks, dict) or not str(r.get("answer") or "").strip():
             continue
         limits = {c["id"]: c["max"] for c in activity["criteria"]}
-        if set(marks) == set(limits) and all(type(m) is int and 0 <= m <= limits[k] for k, m in marks.items()):
-            out.append(_example(activity["id"], r["answer"].strip(), marks, str(r.get("commentary") or ""), str(r.get("source") or "")))
+        if marks and all(k in limits and type(m) is int and 0 <= m <= limits[k] for k, m in marks.items()):
+            example = _example(activity["id"], r["answer"].strip(), marks, *(str(r.get(k) or "") for k in ("commentary", "source", "shown")))
+            out.append({**example, "guess_only": bool(r.get("guess_only"))})  # for Beat the examiner, not for the marker
     return out
 
 
@@ -130,7 +133,7 @@ def anchors(conn: sqlite3.Connection, activity_id: str, answer: str, limit: int 
     own = squash(answer)[:400]
     by_band: dict[int, list[dict[str, Any]]] = {}
     for e in examples(conn):
-        if e["activity_id"] == activity_id and len(e["answer"]) <= MAX_ANCHOR and squash(e["answer"])[:400] != own:
+        if e["activity_id"] == activity_id and not e.get("guess_only") and len(e["answer"]) <= MAX_ANCHOR and squash(e["answer"])[:400] != own:
             by_band.setdefault(e["band"], []).append(e)
     picked: list[dict[str, Any]] = []
     for turn in range(limit):

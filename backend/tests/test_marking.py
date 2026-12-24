@@ -35,7 +35,7 @@ def test_marked_result_has_a_range_and_only_real_quotes(online):
     online(_reply("u3-email"))
     r = marking.mark("u3-email", ANSWER, "brief")
     assert (r["status"], r["mark"], r["max"], r["score"]) == ("marked", 22, 22, 10)
-    assert (r["low"], r["high"]) == (18, 22) and r["criteria"][0]["points"][0]["quote"] == "finished £800 under"
+    assert (r["low"], r["high"]) == (17, 22) and r["criteria"][0]["points"][0]["quote"] == "finished £800 under"
     online(_reply("u3-email", quote="words the student never wrote"))
     assert marking.mark("u3-email", ANSWER)["criteria"][0]["points"][0]["quote"] == ""
 
@@ -140,7 +140,7 @@ def test_marked_examples_set_the_standard(monkeypatch):
 def test_anchors_never_include_the_answer_being_marked(monkeypatch):
     from app import examiner
 
-    rows = [{"activity_id": "u4-evaluation", "mark": m, "band": b, "commentary": "", "answer": f"answer number {m}"} for m, b in ((3, 1), (5, 2), (12, 4))]
+    rows = [{"activity_id": "u4-evaluation", "mark": m, "marks": {"evaluation": m}, "max": 12, "band": b, "commentary": "", "answer": f"answer number {m}"} for m, b in ((3, 1), (5, 2), (12, 4))]
     monkeypatch.setattr(examiner, "examples", lambda _conn: rows)
     picked = examiner.anchors(None, "u4-evaluation", "Answer  number 5")
     assert [e["mark"] for e in picked] == [3, 12]
@@ -149,8 +149,8 @@ def test_anchors_never_include_the_answer_being_marked(monkeypatch):
 def test_anchors_cover_every_band_and_skip_huge_answers(monkeypatch):
     from app import examiner
 
-    rows = [{"activity_id": "u4-code", "mark": m, "band": b, "commentary": "", "answer": f"program {i} for {m}"} for i, (m, b) in enumerate([(24, 4)] * 9 + [(14, 3), (8, 2), (3, 1)])]
-    rows.insert(0, {"activity_id": "u4-code", "mark": 10, "band": 2, "commentary": "", "answer": "x" * (examiner.MAX_ANCHOR + 1)})
+    rows = [{"activity_id": "u4-code", "mark": m, "marks": {"code": m}, "max": 24, "band": b, "commentary": "", "answer": f"program {i} for {m}"} for i, (m, b) in enumerate([(24, 4)] * 9 + [(14, 3), (8, 2), (3, 1)])]
+    rows.insert(0, {"activity_id": "u4-code", "mark": 10, "marks": {"code": 10}, "max": 24, "band": 2, "commentary": "", "answer": "x" * (examiner.MAX_ANCHOR + 1)})
     monkeypatch.setattr(examiner, "examples", lambda _conn: rows)
     assert [e["mark"] for e in examiner.anchors(None, "u4-code", "mine")] == [3, 8, 14, 24, 24, 24]
 
@@ -168,15 +168,39 @@ def test_transcribed_answers_replace_the_pdf_text(client, monkeypatch, tmp_path)
     path.write_text(json.dumps([
         {"activity_id": "u4-testplan", "marks": {"testplan": 6}, "commentary": "Thorough", "answer": "1 | Too low | 0 | Rejected", "source": "June 2030 examiner report"},
         {"activity_id": "u3-email", "marks": email, "answer": "Dear sponsor, the project closed on time.", "source": "Marked work"},
-        {"activity_id": "u3-email", "marks": {"success": 3}, "answer": "Half marked"},
+        {"activity_id": "u3-email", "marks": {"success": 3}, "answer": "Every criterion was met on time.", "shown": "Excerpt", "guess_only": True},
+        {"activity_id": "u3-email", "marks": {"success": 4}, "answer": "Too many marks"},
+        {"activity_id": "u3-email", "marks": {"risk": 2}, "answer": "Wrong part"},
         {"activity_id": "u4-testplan", "marks": {"testplan": 7}, "answer": "Too many marks"},
         {"activity_id": "nope", "marks": {}, "answer": "x"}, "junk",
     ]))
-    assert [(e["mark"], e["band"]) for e in examiner.transcribed()] == [(6, 3), (20, 0)]
+    assert [(e["mark"], e["band"]) for e in examiner.transcribed()] == [(6, 3), (20, 0), (3, 3)]
 
     shown = client.get("/api/practice/examiner").json()["examples"]
     plan = next(e for e in shown if e["activity_id"] == "u4-testplan")
     assert plan["answer"].startswith("1 | Too low") and "marks" not in plan
-    assert not any(e["activity_id"] == "u3-email" for e in shown)  # four grids, so no single band to guess
-    with get_db() as conn:
-        assert examiner.anchors(conn, "u3-email", "mine")[0]["marks"] == email
+    emails = [e for e in shown if e["activity_id"] == "u3-email"]
+    assert len(emails) == 5  # one round for each part of the whole email, and one for the section on its own
+    review = next(e for e in emails if e["rubric"]["id"] == "review")
+    assert review["max"] == 9 and review["label"].endswith("Review of project management") and "mark" not in review
+    assert {e["unit_id"] for e in client.get("/api/practice/examiner?unit_id=unit3").json()["examples"]} == {"unit3"}
+
+    try:
+        verdict = client.post("/api/practice/examiner/guess", json={"id": review["id"], "band": 4}).json()
+        assert verdict["right"] and (verdict["mark"], verdict["max"]) == (8, 9) and verdict["reward"]["xp"] > 0
+        with get_db() as conn:
+            assert conn.execute("SELECT unit_id FROM activity_log WHERE kind='attempt:examiner' ORDER BY id DESC").fetchone()[0] == "unit3"
+            assert [e["marks"] for e in examiner.anchors(conn, "u3-email", "mine")] == [email]  # the section is for guessing only
+    finally:
+        with get_db() as conn:
+            conn.execute("DELETE FROM attempts WHERE tool='examiner'")
+
+
+def test_an_unreadable_reply_is_asked_for_once_more(monkeypatch):
+    replies = ["Sorry, here is the mark: 11", '{"criteria":[{"id":"evaluation","mark":11,"points":[]}],"next_fix":""}', "no", "no", "never reached"]
+    monkeypatch.setattr(marking.ai, "ai_configured", lambda: True)
+    monkeypatch.setattr(marking.ai, "chat_completion", lambda *_a, **_k: replies.pop(0))
+    answer = "I used a loop so the user can try again after a mistake"
+    assert marking.mark("u4-evaluation", answer, examples=[])["mark"] == 11
+    assert marking.mark("u4-evaluation", answer, examples=[])["reason"] == "error"
+    assert replies == ["never reached"]

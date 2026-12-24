@@ -106,6 +106,10 @@ const U3_CARDS: PracticeCard[] = [
     unit: 'unit3', tag: 'Part B · 22 marks', desc: 'Evaluate against success criteria, review the lifecycle and give justified recommendations.',
   },
   {
+    key: 'examiner', tab: 'examiner', label: 'Beat the examiner', short: 'Examiner', icon: Scale, iconColor: 'green', group: 'quick',
+    unit: 'unit3', tag: 'Real answers', desc: 'Guess the marks real PIDs, Gantt charts and emails got, then see why.',
+  },
+  {
     key: 'traps', tab: 'traps', label: 'Examiner traps', short: 'Traps', icon: Zap, iconColor: 'orange', group: 'quick',
     unit: 'unit3', tag: 'Quick quiz', desc: 'Spot the Unit 3 mistakes examiners repeat in January and June reports.',
   },
@@ -114,6 +118,9 @@ const U3_CARDS: PracticeCard[] = [
     unit: 'unit3', tag: 'Spaced recall', desc: 'Active recall on PID, SMART, Gantt, risks, checkpoint reports and sponsor emails.',
   },
 ]
+
+/** Tools both units share, so the address has to say which unit they're showing. */
+const SHARED_TABS = new Set(['traps', 'flashcards', 'examiner'])
 
 const TOOL_BAR_BY_UNIT: Record<'unit3' | 'unit4', { key: string; label: string; short: string; icon: React.ComponentType<any> }[]> = {
   unit4: [
@@ -144,7 +151,7 @@ export default function Practice() {
   const viewUnit: 'unit3' | 'unit4' =
     searchParams.get('unit') === 'unit3' || tab === 'unit3' || tab === 'costing'
       ? 'unit3'
-      : searchParams.get('unit') === 'unit4' || ['flowchart', 'testplan', 'python', 'writing', 'examiner'].includes(tab)
+      : searchParams.get('unit') === 'unit4' || ['flowchart', 'testplan', 'python', 'writing'].includes(tab)
         ? 'unit4'
         : activeUnit
 
@@ -158,14 +165,14 @@ export default function Practice() {
     const next = new URLSearchParams()
     next.set('tab', card.tab)
     if (card.task) next.set('task', card.task)
-    if (card.tab === 'traps' || card.tab === 'flashcards') next.set('unit', card.unit)
+    if (SHARED_TABS.has(card.tab)) next.set('unit', card.unit)
     setSearchParams(next)
   }
 
   const openToolbarTab = (key: string) => {
     const next = new URLSearchParams()
     next.set('tab', key)
-    if (key === 'traps' || key === 'flashcards') next.set('unit', viewUnit)
+    if (SHARED_TABS.has(key)) next.set('unit', viewUnit)
     setSearchParams(next)
   }
 
@@ -280,7 +287,7 @@ export default function Practice() {
           {tab === 'flashcards' && <FlashcardsLab />}
           {tab === 'writing' && <WritingLab />}
           {tab === 'costing' && <CostingLab />}
-          {tab === 'examiner' && <ExaminerLab />}
+          {tab === 'examiner' && <ExaminerLab key={viewUnit} unit={viewUnit} />}
         </motion.div>
       </AnimatePresence>
     </div>

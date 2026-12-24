@@ -34,9 +34,13 @@ Not checked: Firefox (Playwright's build isn't installed) and Safari; AI marking
 
 ## AI marker (finished 23 December)
 - `marking.py` holds the prompt, the notes for each activity and `SPREAD`, the width of the range shown. The AI rates each quality in the band descriptions before giving a mark. `examiner.anchors` sends up to six marked answers, taken from every band.
-- Examples come from `data/marked_examples.json` when it exists (142 full answers, 8 of them Unit 3), and from the PDF text of the reports otherwise. `data/marker-test/build_examples.py` rebuilds it. It is Pearson's text, so it stays out of git; without it the marker has fewer, shorter examples.
+- Examples come from `data/marked_examples.json` when it exists (195 pieces: 134 Unit 4 answers, 61 Unit 3), and from the PDF text of the reports otherwise. `data/marker-test/build_examples.py` rebuilds it. It is Pearson's text, so it stays out of git; without it the marker has fewer, shorter examples.
 - Results with GPT-6.2 Sol, default effort. Tuning answers: 11% of marks out on average. Fresh answers: 15% on 20 with the prompt in 13da6ea, 16% on another 24 with the current one. 38 of the 44 fell inside the current ranges, which were set from those 44. Quote the fresh figures.
 - No unseen Unit 4 answers are left. Any further tuning needs new marked work to check it.
 - Tried without a clear gain: medium effort, marking twice, 14 examples instead of 6, Claude Opus (its errors match GPT's, correlation 0.79 on 18 answers) and averaging the two. A strict "count the four things" rule made evaluations worse.
-- What's left looks like differences between examiners, most of all on evaluations. Weak evaluations and weak Unit 3 work come out too high.
+- Unit 3: the 54 pieces from examiner reports are `guess_only`. They feed Beat the examiner, not the marker. Tested on 23 December over five exams, leaving out the exam being marked (`u3sections.py`, `u3score.py`): giving the marker up to 12 of them made no difference on 35 answers and made prompts about two-thirds longer. The marker keeps the 7 whole pieces of marked student work.
+- Unit 3 results from that test, 38 extracts: 16% out on average, 32 inside the ranges, which were set from the same 38. Strong work comes out about 18% too low and weak work about 12% too high. No cost plans were checked, and the reports print extracts, so whole answers may behave differently.
+- About 1 reply in 20 couldn't be read as marks. `mark()` now asks once more.
+- What's left looks like differences between examiners, most of all on evaluations. Weak evaluations come out too high.
+- `out/unit3-2022-06`, `2023-01`, `2023-06` and `2024-06` were typed up from page images. The Gantt charts were read by eye, so small slips are possible.
 - `data/marker-test/` also has the transcriptions (`out/`), cached replies (`runs/`), `bench.py`, `mix.py` and `u3check.py`. The scripts expect to sit next to `gold/out`, `gold/runs` and a copy of the database called `lib.db`.
