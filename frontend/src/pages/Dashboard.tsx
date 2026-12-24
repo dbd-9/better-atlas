@@ -172,7 +172,7 @@ export default function Dashboard() {
         </div>
       </div>
 
-      <section className="card card-pad" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, flexWrap: 'wrap', marginBottom: 16 }}>
+      <section className="card card-pad" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, flexWrap: 'wrap', marginBottom: 20 }}>
         <div>
           <strong style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 15 }}><Compass size={16} /> Need handholding right now?</strong>
           <div className="card-sub">Tell Atlas how many minutes you have and get a step-by-step guided session with a live timer &amp; checklist.</div>
@@ -195,7 +195,8 @@ export default function Dashboard() {
             value={quickMinutes}
             onChange={(e) => setQuickMinutes(Number(e.target.value))}
             aria-label="Custom session minutes"
-            style={{ width: 64, padding: '5px 8px', borderRadius: 8, border: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text)', fontWeight: 600 }}
+            className="input input-sm"
+            style={{ width: 72 }}
           />
           <button type="button" className="btn btn-primary btn-sm" onClick={() => startCustomMinutes()} disabled={planningQuick}>
             <Play size={14} /> {planningQuick ? 'Planning…' : 'Plan & guide me'}

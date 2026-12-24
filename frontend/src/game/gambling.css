@@ -1,6 +1,7 @@
-.gambling { --reel: 104px; }
+.gambling { --reel: 104px; --board: #1d1d1f; }
+[data-theme="dark"] .gambling { --board: #000; }
 .gambling-closed { display: flex; align-items: center; gap: 14px; padding: 16px 20px; margin-bottom: 16px; }
-.gambling-closed > svg { width: 24px; height: 24px; color: #ff9500; flex-shrink: 0; }
+.gambling-closed > svg { width: 24px; height: 24px; color: var(--orange); flex-shrink: 0; }
 .gambling-closed div { flex: 1; }
 .gambling-closed p { font-size: 13px; color: var(--text-2); }
 
@@ -19,19 +20,21 @@
 .stakes { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
 .gambling > .stakes { margin-bottom: 14px; }
 .stakes span { font-size: 13px; font-weight: 600; color: var(--text-2); margin-right: 3px; }
-.stakes button { height: 34px; min-width: 50px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--border-strong); background: var(--surface); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.stakes button { height: 34px; min-width: 50px; padding: 0 14px; border-radius: 980px; border: 0; background: var(--surface-2); color: var(--text); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.stakes button:hover:not(:disabled) { background: var(--surface-3); }
 .stakes .all-in { color: var(--red); }
-.stakes button.active { background: #ffcf4a; border-color: transparent; color: #3a2300; }
-.stakes button.all-in.active { background: #c90014; color: #fff; }
+.stakes button.active, .stakes button.active:hover { background: #ffcf4a; color: #3a2300; }
+.stakes button.all-in.active, .stakes button.all-in.active:hover { background: #c90014; color: #fff; }
 .stakes button:disabled { opacity: 0.45; }
 
 .gambling-shops { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; align-items: start; }
 .game-picker { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-.game-picker button { position: relative; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-radius: 14px; border: 1px solid var(--border-strong); background: var(--surface); font-size: 14px; font-weight: 650; transition: transform 0.16s var(--spring), border-color 0.16s; }
-.game-picker button:hover { transform: translateY(-2px); border-color: #ff9500; }
-.game-picker svg { width: 17px; height: 17px; color: var(--gold); }
-.game-picker .active { background: #0c2038; border-color: transparent; color: #fff; }
-.game-picker .active svg { color: #ffcf4a; }
+.game-picker button { position: relative; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 980px; border: 0; background: var(--surface-2); color: var(--text); font-size: 14px; font-weight: 600; transition: background-color 0.16s, transform 0.16s var(--spring); }
+.game-picker button:hover { background: var(--surface-3); }
+.game-picker button:active { transform: scale(0.97); }
+.game-picker svg { width: 17px; height: 17px; color: var(--text-2); }
+.game-picker .active, .game-picker button.active:hover { background: var(--text); color: var(--bg); }
+.game-picker .active svg { color: inherit; }
 .game-picker i { width: 8px; height: 8px; border-radius: 9px; background: #ff9500; }
 
 .machine { padding: 22px; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 26px; margin-bottom: 16px; }
@@ -41,15 +44,15 @@
 .machine-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
 .machine-actions .wide { grid-column: 1 / -1; }
 .machine h2 { font-size: 21px; }
-.machine.hot { box-shadow: 0 0 0 2px #ff7a00, 0 8px 44px rgba(255, 122, 0, 0.28); }
+.machine.hot { border-color: #ff9500; box-shadow: inset 0 0 0 1px #ff9500; }
 .machine-result { text-align: center; font-weight: 650; min-height: 24px; color: var(--text-2); }
 .machine-result.win { color: var(--green); font-size: 19px; line-height: 24px; animation: coin-bump 0.5s var(--spring); }
 .machine-result.loss { color: var(--red); }
 
-.reels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; padding: 11px; border-radius: 20px; background: #0c2038; position: relative; }
+.reels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; padding: 11px; border-radius: 18px; background: var(--board); border: 1px solid var(--border); position: relative; }
 .reels.won { animation: reel-win 0.6s 3; }
-@keyframes reel-win { 50% { box-shadow: 0 0 0 5px #ffcf4a, 0 0 44px rgba(255, 207, 74, 0.65); } }
-.reel { height: var(--reel); overflow: hidden; border-radius: 12px; background: linear-gradient(#dfe5ee, #fff 28%, #fff 72%, #dfe5ee); }
+@keyframes reel-win { 50% { box-shadow: 0 0 0 4px #ffcf4a; } }
+.reel { height: var(--reel); overflow: hidden; border-radius: 12px; background: #fff; }
 .face { height: 100%; display: grid; place-items: center; }
 .face svg { width: 46px; height: 46px; stroke-width: 1.8; }
 .face[data-face="summit"] { color: #0064c8; }
@@ -78,13 +81,13 @@
 .climb .fell { background: #c90014; color: #fff; }
 
 .roulette { display: grid; gap: 16px; }
-.tape { position: relative; height: 84px; border-radius: 18px; overflow: hidden; background: #0c2038; }
+.tape { position: relative; height: 84px; border-radius: 18px; overflow: hidden; background: var(--board); border: 1px solid var(--border); }
 .tape > div { position: absolute; left: 50%; top: 9px; display: flex; }
-.tape span { flex: 0 0 58px; height: 66px; display: grid; place-items: center; font-size: 21px; font-weight: 750; color: #fff; border-radius: 11px; border: 2px solid #0c2038; font-variant-numeric: tabular-nums; }
+.tape span { flex: 0 0 58px; height: 66px; display: grid; place-items: center; font-size: 21px; font-weight: 700; color: #fff; border-radius: 11px; border: 2px solid var(--board); font-variant-numeric: tabular-nums; }
 .tape::after { content: ""; position: absolute; inset: 0 auto; left: calc(50% - 1.5px); width: 3px; background: linear-gradient(#ffcf4a 22%, transparent 22% 78%, #ffcf4a 78%); }
 .tape.landed { animation: reel-win 0.6s 1; }
 .roulette .red { background: #c4162a; }
-.roulette .black { background: #23252b; }
+.roulette .black { background: #3a3a3c; }
 .roulette .green { background: #14793a; }
 .roulette-numbers { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 5px; }
 .roulette-numbers button:first-child { grid-column: 1 / -1; }
@@ -97,12 +100,12 @@
 .hand b { font-variant-numeric: tabular-nums; }
 .hand > span b { background: rgba(0, 0, 0, 0.35); border-radius: 99px; padding: 2px 10px; font-size: 14px; }
 .hand > div { display: flex; perspective: 700px; }
-.playing-card { width: 74px; height: 104px; border-radius: 11px; background: #fff; color: #17181c; display: grid; place-content: center; justify-items: center; line-height: 1.1; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3); flex-shrink: 0; }
+.playing-card { width: 74px; height: 104px; border-radius: 11px; background: #fff; color: #1d1d1f; display: grid; place-content: center; justify-items: center; line-height: 1.1; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25); flex-shrink: 0; }
 .playing-card + .playing-card { margin-left: -14px; }
 .playing-card b { font-size: 25px; letter-spacing: -0.04em; }
 .playing-card i { font-style: normal; font-size: 25px; }
 .playing-card.red { color: #c4162a; }
-.playing-card.back { background: repeating-linear-gradient(45deg, #1c4f8f 0 7px, #2a66b1 7px 14px); border: 4px solid #fff; }
+.playing-card.back { background: #0071e3; border: 4px solid #fff; }
 
 .plinko { width: 100%; max-width: 480px; margin: 0 auto; }
 .plinko svg { display: block; width: 100%; }
@@ -112,12 +115,12 @@
 .plinko li { margin: 0 1.5px; padding: 7px 0; text-align: center; border-radius: 7px; font-size: 12px; font-weight: 750; color: #fff; font-variant-numeric: tabular-nums; transition: transform 0.2s var(--spring); }
 .plinko .top { background: #c4162a; }
 .plinko .mid { background: #b34700; }
-.plinko .low { background: #46536a; }
+.plinko .low { background: #636366; }
 .plinko .hit { transform: translateY(5px) scale(1.14); box-shadow: 0 0 0 2px #ffcf4a; }
 
 .mines { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; width: 100%; max-width: 360px; margin: 0 auto; }
-.mines button { aspect-ratio: 1; border-radius: 13px; border: 0; background: #1d3a5f; color: #fff; display: grid; place-items: center; transition: transform 0.16s var(--spring), background-color 0.2s; }
-.mines button:hover:not(:disabled) { background: #2a5488; transform: translateY(-3px); }
+.mines button { aspect-ratio: 1; border-radius: 14px; border: 0; background: var(--surface-3); color: #fff; display: grid; place-items: center; transition: transform 0.16s var(--spring), background-color 0.2s; }
+.mines button:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 30%, var(--surface-3)); transform: translateY(-2px); }
 .mines button:disabled { opacity: 0.62; }
 .mines .open:disabled, .mines .bomb:disabled { opacity: 1; animation: coin-bump 0.4s var(--spring); }
 .mines .open { background: #14793a; }
@@ -125,12 +128,12 @@
 .mines .open.bomb { background: #c4162a; }
 .mines svg { width: 45%; height: 45%; }
 
-.crash { position: relative; height: 330px; border-radius: 20px; overflow: hidden; background: #0c2038; --line: #ffb300; }
+.crash { position: relative; height: 330px; border-radius: 18px; overflow: hidden; background: var(--board); border: 1px solid var(--border); --line: #ffb300; }
 .crash strong { position: absolute; inset: 24px 0 auto; text-align: center; font-size: clamp(44px, 8vw, 72px); letter-spacing: -0.05em; line-height: 1; color: #fff; font-variant-numeric: tabular-nums; z-index: 1; }
 .crash svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .crash polyline { fill: none; stroke: var(--line); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
 .crash polygon { fill: var(--line); opacity: 0.16; }
-.crash > i { position: absolute; width: 16px; height: 16px; margin: -8px; border-radius: 99px; background: #fff; box-shadow: 0 0 18px 5px var(--line); }
+.crash > i { position: absolute; width: 14px; height: 14px; margin: -7px; border-radius: 99px; background: #fff; border: 3px solid var(--line); }
 .crash.out { --line: #40c463; }
 .crash.out strong { color: #7ee89a; }
 .crash.bang { --line: #ff5a5f; }
@@ -138,12 +141,13 @@
 
 .bets { margin-bottom: 16px; }
 .bet-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px; }
-.bet-list button { display: flex; flex-direction: column; justify-content: space-between; gap: 12px; text-align: left; padding: 15px; border-radius: 15px; border: 1px solid var(--border-strong); background: var(--surface); transition: transform 0.16s var(--spring), border-color 0.16s; }
-.bet-list button:hover:not(:disabled) { transform: translateY(-2px); border-color: #ff9500; }
+.bet-list button { display: flex; flex-direction: column; justify-content: space-between; gap: 12px; text-align: left; padding: 16px 18px; border-radius: 18px; border: 1px solid transparent; background: var(--surface-2); color: var(--text); transition: background-color 0.16s, transform 0.16s var(--spring); }
+.bet-list button:hover:not(:disabled) { background: var(--surface-3); }
+.bet-list button:active:not(:disabled) { transform: scale(0.98); }
 .bet-list button:disabled { opacity: 0.5; }
 .bet-list span { font-size: 13px; color: var(--text-2); }
 .bet-list b { font-size: 17px; color: var(--gold); }
-.bet-live { display: flex; align-items: center; gap: 16px; padding: 15px; border-radius: 15px; background: var(--gold-soft); }
+.bet-live { display: flex; align-items: center; gap: 16px; padding: 16px 18px; border-radius: 18px; background: var(--gold-soft); }
 .bet-live div { flex: 1; }
 .bet-live p { font-size: 13px; color: var(--text-2); }
 
@@ -158,7 +162,7 @@
 .gambling-prefs { display: grid; gap: 13px; font-size: 13.5px; }
 .gambling-prefs > div { display: flex; align-items: center; gap: 11px; }
 .gambling-prefs label { display: flex; align-items: center; gap: 8px; }
-.gambling-prefs input[type="range"] { min-width: 0; flex: 1; }
+.gambling-prefs input[type="range"] { min-width: 0; flex: 1; accent-color: var(--accent); }
 .gambling-prefs .input { width: 116px; }
 .gambling-prefs small { color: var(--text-2); }
 

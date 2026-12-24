@@ -233,49 +233,50 @@ export default function Layout() {
           ))}
         </div>
 
-        <div className={cls('sidebar-unit-head', activeUnit)}>
-          <span className={cls('unit-switch-dot', activeUnit)} />
-          <span>{unitMeta.short} · {unitMeta.title}</span>
+        <div className="sidebar-scroll">
+          <div className={cls('sidebar-unit-head', activeUnit)}>
+            <span className={cls('unit-switch-dot', activeUnit)} />
+            <span>{unitMeta.short} · {unitMeta.title}</span>
+          </div>
+
+          <nav className="nav-list" aria-label={`${unitMeta.short} navigation`}>
+            {unitNav.map((item) => {
+              const Icon = item.icon
+              const isActive = item.end ? pageKey === '/' : pageKey === item.matchPath
+              return (
+                <NavLink
+                  key={item.key}
+                  to={item.to}
+                  title={`${unitMeta.short} · ${item.label}`}
+                  className={cls('nav-item', isActive && 'active', activeUnit === 'unit3' ? 'unit-accent-3' : 'unit-accent-4')}
+                >
+                  {isActive && <motion.span layoutId="nav-active" className="nav-active-bg" transition={{ type: 'spring', bounce: 0.12, duration: 0.42 }} />}
+                  <Icon className="nav-icon" />
+                  <span className="label">{item.label}</span>
+                </NavLink>
+              )
+            })}
+          </nav>
+
+          <div className="sidebar-divider" aria-hidden />
+          <div className="sidebar-label">Shared</div>
+          <nav className="nav-list" aria-label="Shared tools">
+            {SHARED_NAV.map((item) => {
+              const Icon = item.icon
+              const badge = item.badgeKey === 'pending' && pending > 0 ? pending : null
+              const isActive = pageKey === item.to
+              return (
+                <NavLink key={item.to} to={item.to} title={item.label} className={cls('nav-item', isActive && 'active')}>
+                  {isActive && <motion.span layoutId="nav-active" className="nav-active-bg" transition={{ type: 'spring', bounce: 0.12, duration: 0.42 }} />}
+                  <Icon className="nav-icon" />
+                  <span className="label">{item.label}</span>
+                  {badge && <span className="nav-count">{badge}</span>}
+                </NavLink>
+              )
+            })}
+          </nav>
+
         </div>
-
-        <nav className="nav-list" aria-label={`${unitMeta.short} navigation`}>
-          {unitNav.map((item) => {
-            const Icon = item.icon
-            const isActive = item.end ? pageKey === '/' : pageKey === item.matchPath
-            return (
-              <NavLink
-                key={item.key}
-                to={item.to}
-                title={`${unitMeta.short} · ${item.label}`}
-                className={cls('nav-item', isActive && 'active', activeUnit === 'unit3' ? 'unit-accent-3' : 'unit-accent-4')}
-              >
-                {isActive && <motion.span layoutId="nav-active" className="nav-active-bg" transition={{ type: 'spring', bounce: 0.12, duration: 0.42 }} />}
-                <Icon className="nav-icon" />
-                <span className="label">{item.label}</span>
-              </NavLink>
-            )
-          })}
-        </nav>
-
-        <div className="sidebar-divider" aria-hidden />
-        <div className="sidebar-label">Shared</div>
-        <nav className="nav-list" aria-label="Shared tools">
-          {SHARED_NAV.map((item) => {
-            const Icon = item.icon
-            const badge = item.badgeKey === 'pending' && pending > 0 ? pending : null
-            const isActive = pageKey === item.to
-            return (
-              <NavLink key={item.to} to={item.to} title={item.label} className={cls('nav-item', isActive && 'active')}>
-                {isActive && <motion.span layoutId="nav-active" className="nav-active-bg" transition={{ type: 'spring', bounce: 0.12, duration: 0.42 }} />}
-                <Icon className="nav-icon" />
-                <span className="label">{item.label}</span>
-                {badge && <span className="nav-count">{badge}</span>}
-              </NavLink>
-            )
-          })}
-        </nav>
-
-        <div className="sidebar-spacer" />
 
         {session && (
           <button className="sidebar-exam" onClick={() => navigate('/grades')} style={{ textAlign: 'left' }} title={`${session.label} · ${session.date}`}>
