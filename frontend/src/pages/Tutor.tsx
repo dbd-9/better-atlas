@@ -182,7 +182,7 @@ export default function Tutor() {
               <span className="dot" style={{ background: aiInfo?.configured ? 'var(--green)' : aiInfo?.mode === 'offline' ? 'var(--text-3)' : 'var(--orange)' }} />
               <span>{aiStatusText}</span>
             </div>
-            <button className="btn btn-ghost btn-sm btn-block" onClick={() => navigate('/settings')}><Settings /> AI settings</button>
+            <button className="btn btn-ghost btn-sm btn-block" onClick={() => navigate('/settings#ai')}><Settings /> AI settings</button>
           </div>
         </aside>
 

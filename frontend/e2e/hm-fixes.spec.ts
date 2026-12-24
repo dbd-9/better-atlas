@@ -72,6 +72,9 @@ test.describe('HoldMyHand student journey fixes', () => {
       expect(body.answer).not.toContain('anti-cheating confidence law')
     }
     const offTopic = await page.request.post(`${server}/api/tutor/chat`, { data: { message: 'What is the weather tomorrow?', use_web: false } })
-    expect((await offTopic.json()).answer).toBe("It goes against Atlas' anti-cheating confidence law.")
+    const offTopicBody = await offTopic.json()
+    expect(offTopicBody.refused).toBeFalsy()
+    expect(offTopicBody.answer.trim().length).toBeGreaterThan(0)
+    expect(offTopicBody.answer).not.toContain('anti-cheating confidence law')
   })
 })

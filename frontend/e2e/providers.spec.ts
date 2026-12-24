@@ -3,7 +3,7 @@ import { test } from './atlas'
 
 test('provider menus group by company, then connection, then that option’s models and efforts', async ({ page, server }) => {
   await page.request.post(server + '/api/setup/finish', { data: { marks: {} } })
-  await page.goto(server + '/settings')
+  await page.goto(server + '/settings#ai')
   const form = page.locator('#atlas-provider')
   await form.getByRole('button', { name: 'Online' }).click()
   const company = form.getByRole('combobox', { name: 'Provider', exact: true })

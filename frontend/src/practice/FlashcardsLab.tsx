@@ -298,7 +298,7 @@ function MarkResult({ mark }: { mark: Mark | null }) {
     return (
       <div className="flashcard-mark" role="status">
         <p>{mark.reason === 'off'
-          ? <>AI marking is off, so only your rating counts. <Link to="/settings">Connect an AI</Link></>
+          ? <>AI marking is off, so only your rating counts. <Link to="/settings#ai">Connect an AI</Link></>
           : <>The AI couldn’t mark this one, so only your rating counts. {mark.message}</>}</p>
       </div>
     )

@@ -456,7 +456,7 @@ export default function Settings() {
           <Row title="Syntax colours" desc="Highlight keywords, strings, numbers and comments in Python and pseudocode." scope="This device">
             <Toggle checked={hmUiPrefs.syntaxColours} onChange={(v) => updateHmUiPrefs({ syntaxColours: v })} label="Syntax colours" />
           </Row>
-          <div className="grade-note"><Info size={14} /> Complete reviewed solutions are authorised only inside these designated lessons and practice booklets. The unrestricted AI Tutor keeps its existing eight-line and anti-cheating limits.</div>
+          <div className="grade-note"><Info size={14} /> Complete reviewed solutions are included inside these designated lessons and practice booklets.</div>
         </section>
       )
       case 'paper': return (
@@ -577,11 +577,10 @@ export default function Settings() {
           </section>
           <section className="set-card card" id="ai-privacy">
             <div className="set-card-head"><div><h2>Online coaching & privacy</h2><p>Offline HoldMyHand lessons are complete without a key. Online coaching is optional and only sends the selected requirement, relevant evidence and current attempt.</p></div><ScopeBadge scope="My Atlas" /></div>
-            <Row title="Allow online HoldMyHand coaching" desc="If the provider is unavailable, the reviewed offline explanation appears immediately and your work is never lost or charged twice. No setting disables the study policy or Exam restrictions.">
+            <Row title="Allow online HoldMyHand coaching" desc="If the provider is unavailable, the reviewed offline explanation appears immediately and your work is never lost or charged twice. Exam mode still withholds coaching until you submit manually.">
               <Toggle checked={prefs.ai_privacy.online_coaching} onChange={(v) => update('ai_privacy', { online_coaching: v })} label="Online HoldMyHand coaching" />
             </Row>
             <div className="set-card-foot"><span className="card-sub">Keys stay masked and local. Provider secrets are excluded from downloads, PDFs and learner preference sync.</span></div>
-            <div className="grade-note"><Info size={14} /> The exact refusal message for prohibited AI requests is preserved: <strong>It goes against Atlas' anti-cheating confidence law.</strong></div>
           </section>
         </>
       )
