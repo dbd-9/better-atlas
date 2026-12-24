@@ -14,6 +14,20 @@ Atlas turns your notes, mocks, examiner reports and lessons into a focused revis
 
 ---
 
+## This fork
+
+Better Atlas is [danisyntax/atlas](https://github.com/danisyntax/atlas) v1.3.0-unstable plus exam practice for the January 2027 papers:
+
+- **AI marker** for written answers, with a mark range measured against real examiner marks.
+- **Timed mocks**, a costing lab, a writing lab and **Beat the examiner**.
+- **Schedule**: a study calendar and guided sessions that fit the time you have.
+- **Subscriptions instead of API keys**: Codex, Claude Code, OpenCode or Antigravity.
+- **Coins and games** earned by revising.
+
+The original's refusal rules are switched off here. See [Study boundaries](#study-boundaries).
+
+---
+
 ## Quick start
 
 **New here?** Use the concise **[quick setup guide](QUICKSTART.md)** — it covers the source-ZIP download, macOS/Linux/Windows launch commands, safe preview mode, Docker and connecting a provider. **Latest stable release:** [Atlas v1.2.1](https://github.com/danisyntax/atlas/releases/tag/v1.2.1) ([source ZIP](https://github.com/danisyntax/atlas/releases/download/v1.2.1/atlas-v1.2.1-source.zip), [SHA-256 checksums](https://github.com/danisyntax/atlas/releases/download/v1.2.1/SHA256SUMS.txt)). **Pre-release (testing only, seriously unstable and buggy — not a release):** [Atlas v1.3.0-unstable](https://github.com/danisyntax/atlas/releases/tag/v1.3.0-unstable), published from [`devbranch`](https://github.com/danisyntax/atlas/tree/devbranch); [`main`](https://github.com/danisyntax/atlas/tree/main) remains at v1.1.0.
@@ -72,7 +86,7 @@ uv run --no-project --python 3.12 scripts/start.py --preview
 - **Four connection dots restored:** every flowchart shape shows four side dots in Guided and Exam. Drag from any dot to another shape for a live dashed preview that snaps to the nearest side and labels decision branches Yes/No automatically; a click on a dot then a shape gives a tap/touch fallback, and a simple click on two shapes still works. New shapes are placed clear of existing ones and the inspector, and the canvas zooms out if a shape would not fit.
 - **Practice papers are their own scenarios:** every Atlas practice family (Car rental, Cinema bookings, Hotel reservations, Parcel collection, Sports competition, and the four Unit 3 projects) renders its own authored booklet with rules, tables, examples and briefs instead of typing-speed text. Choose lists the Atlas practice families first and labels the one typing/smart-town variant clearly.
 - **Clearer guidance, less on-screen clutter:** Guided steps for flowchart, pseudocode, test plan and evaluation state one action at a time with a step-specific reason, two progressive hints, a concrete check and the matched paper quote in Help — plus a **Hint** button beside Back/Next, and the flowchart step shows your chart's shape/arrow count beside the worked chart's count. Python Guided starts from the starter template; the long requirement sits in a collapsed “What this paper asks” row outside Exam; “Your answer” in Review now reads the submitted session so it appears beside the reviewed worked answer.
-- **Offline Tutor greetings fixed:** “hi”, “h”, “hello”, “teach me”, “help” and “what can you do” now receive a friendly topic menu instead of the anti-cheating refusal when offline. Genuinely off-topic, cheating or answer-farming requests still receive the exact refusal.
+- **Offline Tutor greetings fixed:** “hi”, “h”, “hello”, “teach me”, “help” and “what can you do” now receive a friendly topic menu instead of the anti-cheating refusal when offline.
 - **Small screens and direct links:** on 320–760 px screens the Guided flowchart and Gantt workspace scroll and keep a real working height instead of collapsing under the guide panel. Opening a direct `?lesson=…&activity=…` link now opens the requested activity even when another session is in progress, and a single rejected save no longer puts the whole app into offline mode.
 
 ### Also in v1.2.0

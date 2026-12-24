@@ -44,3 +44,11 @@ Not checked: Firefox (Playwright's build isn't installed) and Safari; AI marking
 - What's left looks like differences between examiners, most of all on evaluations. Weak evaluations come out too high.
 - `out/unit3-2022-06`, `2023-01`, `2023-06` and `2024-06` were typed up from page images. The Gantt charts were read by eye, so small slips are possible.
 - `data/marker-test/` also has the transcriptions (`out/`), cached replies (`runs/`), `bench.py`, `mix.py` and `u3check.py`. The scripts expect to sit next to `gold/out`, `gold/runs` and a copy of the database called `lib.db`.
+
+## Merge with the original project (24 December)
+- Merged `v1.2.1` and `v1.3.0-unstable` from danisyntax/atlas. Its author calls 1.3.0 unstable. `origin/main` was left out on purpose: it adds Pearson books and papers, and this fork is public.
+- Routes stay split into `backend/app/routes/`. The original keeps them in `main.py`, so expect clashes there on the next update. Its HoldMyHand, Gantt and Python-input routes are in `routes/holdmyhand.py`.
+- `study_policy.py` keeps the original's function names, but the checks on the student's own questions always allow. `unsafe_material` still drops text in files and web pages that gives the AI orders. `REFUSAL` is only used when the provider itself declines.
+- Daily minutes, weekday targets and rest days live in `preferences.py`. The Schedule page's figure for a date wins over them.
+- The new look is `frontend/src/apple-theme.css`, loaded last and kept as the original wrote it. This fork's pages are styled in their own CSS files.
+- `test_ai.py` and `test_review.py` fail if they run after `test_schedule.py` (it leaves the app offline). The normal order is fine.
