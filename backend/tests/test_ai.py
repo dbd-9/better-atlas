@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 
-from app import ai
+from app import ai, study_policy
 
 
 def test_ai_classification_refines_pending_file(client, monkeypatch):
@@ -40,6 +40,7 @@ def test_ai_classification_refines_pending_file(client, monkeypatch):
     assert f["sort_reason"].startswith("Atlas AI:")
     assert f["confidence"] == 0.91
     assert "notes_unknown.txt" in captured["messages"][1]["content"]
+    assert study_policy.RULES in captured["messages"][0]["content"]
     client.delete(f"/api/library/files/{fid}")
 
 
@@ -67,7 +68,7 @@ def test_tutor_ai_path_and_failure_fallback(client, monkeypatch):
     assert "cite" in prompt.lower() or "citations" in prompt.lower()
     cid = r["conversation_id"]
 
-    # Provider failure → source summary fallback, never a 500
+    # Provider failure still gives a usable lesson, with status at the end.
     def failing_chat(*args, **kwargs):
         raise ai.AIError("upstream boom")
 
@@ -76,7 +77,7 @@ def test_tutor_ai_path_and_failure_fallback(client, monkeypatch):
     assert r2["used_ai"] is False
     assert "upstream boom" in (r2["ai_error"] or "")
     assert "AI provider unavailable" in r2["answer"]
-    assert "From your Units 3 & 4 sources" in r2["answer"]
+    assert r2["answer"].index("**Try it**") < r2["answer"].index("AI provider unavailable")
 
 
 def test_tutor_offline_when_web_unavailable(client, monkeypatch):

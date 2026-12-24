@@ -6,6 +6,7 @@ from datetime import date, datetime, timedelta
 from typing import Any
 
 from .db import get_content, get_setting
+from .preferences import WEEKDAYS, daily_target_for_date, get_preferences
 from .seed_content import PAST_TOPICS, U4_COMPONENTS, UNITS
 
 U3_PARTS = [
@@ -384,15 +385,21 @@ def _done_today(conn: sqlite3.Connection, today: str) -> set[str]:
 
 
 def day_caps(conn: sqlite3.Connection):
-    """Minutes for a given day: a per-day override from the Schedule page, else the daily setting."""
-    default = max(15, min(240, int(get_setting(conn, "daily_minutes", 60) or 60)))
+    """Minutes for a given day: the Schedule page's own figure for that date, else the weekly target.
+
+    A rest day has no minutes, unless the Schedule page gives that date some.
+    """
+    study = get_preferences(conn)["study_schedule"]
+    default = int(study["default_minutes"])
     prefs = get_setting(conn, "schedule_prefs", {}) or {}
     raw = prefs.get("day_minutes", {}) if isinstance(prefs, dict) else {}
     overrides = {str(k): max(15, min(240, int(v))) for k, v in (raw if isinstance(raw, dict) else {}).items()
                  if isinstance(v, (int, float)) and not isinstance(v, bool)}
 
     def cap_for(d: date) -> int:
-        return overrides.get(d.isoformat(), default)
+        weekday = WEEKDAYS[d.weekday()]
+        target = 0 if weekday in study["rest_days"] else int(study["weekdays"].get(weekday, default))
+        return overrides.get(d.isoformat(), target)
     return cap_for, default, overrides
 
 
@@ -405,6 +412,8 @@ def build_plan(conn: sqlite3.Connection, now: datetime | None = None) -> dict[st
     paused = _paused(conn, today)
     cap_for, _, _ = day_caps(conn)
     cap = cap_for(day)
+    rest_day = cap == 0
+    target = daily_target_for_date(conn, today)
     tasks: list[dict[str, Any]] = []
 
     def add(slot: str, title: str, unit_id: str, minutes: int, route: str, detail: str, kind: str, ref: str) -> None:
@@ -413,7 +422,7 @@ def build_plan(conn: sqlite3.Connection, now: datetime | None = None) -> dict[st
             "minutes": minutes, "route": route, "detail": detail, "kind": kind,
         })
 
-    if paused:
+    if paused or rest_day:
         pass
     elif phase == "post":
         add("review", "Review your completed Units 3 & 4 work", "unit4", 10, "/grades", "Look back at what you achieved", "learn", "post")
@@ -462,7 +471,12 @@ def build_plan(conn: sqlite3.Connection, now: datetime | None = None) -> dict[st
         "phase": phase,
         "phase_label": phase_label,
         "paused": paused,
+        "rest_day": rest_day,
+        "rest_day_reason": "Rest day: nothing is planned. Change it in Settings → Study plan." if rest_day else "",
         "daily_cap": cap,
+        "target_source": target["source"],
+        "weekday": target["weekday"],
+        "weekly_targets": target["schedule"],
         "tasks": tasks,
         "total_minutes": total_minutes,
         "done_minutes": sum(t["minutes"] for t in tasks if t["done"]),

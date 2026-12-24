@@ -7,7 +7,7 @@ from typing import Any
 
 from fastapi import APIRouter, Body, HTTPException
 
-from .. import ai
+from .. import ai, study_policy
 from ..db import (
     get_db,
     json_load,
@@ -45,9 +45,10 @@ def get_conversation(conversation_id: int) -> dict[str, Any]:
         if not conv:
             raise HTTPException(404, "Conversation not found")
         msgs = []
-        for r in conn.execute("SELECT * FROM messages WHERE conversation_id=? ORDER BY id ASC", (conversation_id,)).fetchall():
+        for r in conn.execute("SELECT id, conversation_id, role, content, sources, created_at FROM messages WHERE conversation_id=? ORDER BY id ASC", (conversation_id,)).fetchall():
             d = dict(r)
             d["sources"] = json_load(d.get("sources"), [])
+            d["refused"] = d["role"] == "assistant" and d["content"] == study_policy.REFUSAL
             msgs.append(d)
         return {"conversation": dict(conv), "messages": msgs}
 
@@ -95,7 +96,8 @@ def tutor_chat(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
         )
         conn2.execute("UPDATE conversations SET updated_at=? WHERE id=?", (now_iso(), conversation_id))
         log_activity(conn2, "tutor", message[:80], unit_filter if unit_filter != "all" else "")
-        msg_row = conn2.execute("SELECT * FROM messages WHERE id=?", (cur.lastrowid,)).fetchone()
+        msg_row = conn2.execute("SELECT id, conversation_id, role, content, sources, created_at FROM messages WHERE id=?", (cur.lastrowid,)).fetchone()
         assistant = dict(msg_row)
         assistant["sources"] = json_load(assistant["sources"], [])
+        assistant["refused"] = result["refused"]
     return {"conversation_id": conversation_id, "message": assistant, "answer": result["answer"], **{k: result[k] for k in ("used_ai", "web_used", "online", "mode", "ai_configured", "ai_error")}}

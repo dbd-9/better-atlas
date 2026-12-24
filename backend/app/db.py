@@ -225,6 +225,90 @@ CREATE TABLE IF NOT EXISTS mocks (
     attempt_id INTEGER,
     created_at TEXT NOT NULL
 );
+
+-- HoldMyHand sessions, annotations, progress, sync and offline lesson records.
+CREATE TABLE IF NOT EXISTS hm_sessions (
+    id TEXT PRIMARY KEY,
+    lesson_id TEXT NOT NULL,
+    paper_id TEXT NOT NULL DEFAULT '',
+    unit_id TEXT NOT NULL DEFAULT 'unit4',
+    mode TEXT NOT NULL DEFAULT 'watch',
+    scope TEXT NOT NULL DEFAULT 'full',
+    activity_id TEXT NOT NULL DEFAULT '',
+    scenario_id TEXT NOT NULL DEFAULT '',
+    paper_version TEXT NOT NULL DEFAULT '',
+    device_id TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'in_progress',
+    version INTEGER NOT NULL DEFAULT 1,
+    timer TEXT NOT NULL DEFAULT '{}',
+    state TEXT NOT NULL DEFAULT '{}',
+    result TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    submitted_at TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_hm_sessions_lesson ON hm_sessions(lesson_id);
+CREATE INDEX IF NOT EXISTS idx_hm_sessions_status ON hm_sessions(status);
+
+CREATE TABLE IF NOT EXISTS hm_annotations (
+    id TEXT PRIMARY KEY,
+    session_id TEXT NOT NULL,
+    paper_id TEXT NOT NULL DEFAULT '',
+    page INTEGER NOT NULL DEFAULT 1,
+    kind TEXT NOT NULL DEFAULT 'highlight',
+    rect TEXT NOT NULL DEFAULT '{}',
+    text TEXT NOT NULL DEFAULT '',
+    colour TEXT NOT NULL DEFAULT '',
+    layer TEXT NOT NULL DEFAULT 'learner',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    FOREIGN KEY(session_id) REFERENCES hm_sessions(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_hm_annotations_session ON hm_annotations(session_id);
+
+CREATE TABLE IF NOT EXISTS hm_progress (
+    id TEXT PRIMARY KEY,
+    lesson_id TEXT NOT NULL,
+    activity_id TEXT NOT NULL DEFAULT '',
+    viewed INTEGER NOT NULL DEFAULT 0,
+    attempted INTEGER NOT NULL DEFAULT 0,
+    solved_with_help INTEGER NOT NULL DEFAULT 0,
+    independently_demonstrated INTEGER NOT NULL DEFAULT 0,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    best_estimate REAL,
+    updated_at TEXT NOT NULL,
+    UNIQUE(lesson_id, activity_id)
+);
+
+CREATE TABLE IF NOT EXISTS hm_sync_ops (
+    op_id TEXT PRIMARY KEY,
+    device_id TEXT NOT NULL DEFAULT '',
+    entity TEXT NOT NULL,
+    entity_id TEXT NOT NULL,
+    payload TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS hm_conflicts (
+    id TEXT PRIMARY KEY,
+    session_id TEXT NOT NULL,
+    device_id TEXT NOT NULL DEFAULT '',
+    base_version INTEGER NOT NULL DEFAULT 0,
+    local_payload TEXT NOT NULL DEFAULT '{}',
+    server_payload TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL,
+    resolved INTEGER NOT NULL DEFAULT 0,
+    resolution TEXT NOT NULL DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS hm_downloads (
+    lesson_id TEXT PRIMARY KEY,
+    device_id TEXT NOT NULL DEFAULT '',
+    version TEXT NOT NULL DEFAULT '',
+    size_bytes INTEGER NOT NULL DEFAULT 0,
+    manifest TEXT NOT NULL DEFAULT '{}',
+    downloaded_at TEXT NOT NULL
+);
 """
 
 

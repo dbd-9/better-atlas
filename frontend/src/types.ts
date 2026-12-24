@@ -158,6 +158,7 @@ export interface ChatMessage {
   id?: number
   role: 'user' | 'assistant'
   content: string
+  refused?: boolean
   sources?: Source[]
   created_at?: string
   used_ai?: boolean

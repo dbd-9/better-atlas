@@ -62,7 +62,7 @@ function historyFor(el: TextField): FieldHistory {
 }
 
 function editClass(inputType: string): string {
-  if (inputType === 'insertText' || inputType === 'insertCompositionText') return 'insert'
+  if (inputType === 'insertText' || inputType === 'insertCompositionText' || inputType === 'insertLineBreak' || inputType === 'insertParagraph') return 'insert'
   if (inputType === 'deleteContentBackward' || inputType === 'deleteWordBackward'
     || inputType === 'deleteSoftLineBackward' || inputType === 'deleteHardLineBackward') return 'delete-back'
   if (inputType === 'deleteContentForward' || inputType === 'deleteWordForward'

@@ -254,15 +254,16 @@ def test_tutor_offline_rag_conversation_and_delete(client):
     assert client.get(f"/api/tutor/conversations/{cid}").status_code == 404
 
 
-def test_settings_validation_and_cap(client):
+def test_settings_validation_without_60_minute_cap(client):
     s = client.get("/api/settings").json()
     assert s["daily_minutes"] == 60 and len(s["sessions"]) == 5
+    # The old 60-minute ceiling was removed; custom daily targets up to 600 are valid.
     r = client.patch("/api/settings", json={"daily_minutes": 200, "user_name": "  danisyntax  "}).json()
     assert r["daily_minutes"] == 200 and r["user_name"] == "danisyntax"
-    assert client.patch("/api/settings", json={"daily_minutes": 999}).json()["daily_minutes"] == 240
+    assert r["preferences"]["study_schedule"]["default_minutes"] == 200
     r = client.patch("/api/settings", json={"daily_minutes": 30}).json()
     assert r["daily_minutes"] == 30
-    # plan respects the lower limit
+    # plan respects the chosen target
     d = client.get("/api/dashboard").json()
     assert d["plan"]["total_minutes"] <= 30
     client.patch("/api/settings", json={"daily_minutes": 60})

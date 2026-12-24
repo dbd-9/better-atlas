@@ -1,16 +1,36 @@
-import { test, expect } from '@playwright/test'
+import { expect, type APIRequestContext } from '@playwright/test'
+import { execFileSync } from 'node:child_process'
 import fs from 'fs'
 import path from 'path'
+import { test } from './atlas'
 
-const BASE = process.env.ATLAS_TEST_URL || 'http://127.0.0.1:8003'
-const SHOT_DIR = '/tmp/atlas_lib_shots'
+// Build the two-file archive in memory using bundled reports. Never depend on
+// a student's library or upload test duplicates into their profile.
+async function seedLibrary(request: APIRequestContext, server: string) {
+  const python = path.resolve('../backend/.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python')
+  const archive = execFileSync(python, ['-c', `
+import io, sys, zipfile
+buf = io.BytesIO()
+with zipfile.ZipFile(buf, "w") as z:
+    z.write("../seed_assets/31771h-unit-4-pef-20260812.pdf", "Main Student book.pdf")
+    z.write("../seed_assets/Unit3_Examiner_Report_Jan2022.pdf", "Unit 3 Revision Guide.pdf")
+sys.stdout.buffer.write(buf.getvalue())
+`], { maxBuffer: 8 * 1024 * 1024 })
+  const name = 'Sample Computing.zip'
+  await request.post(server + '/api/setup/finish', { data: {} })
+  const created = await request.post(server + '/api/library/packs', { data: { name, kind: 'upload' } })
+  const packUrl = server + '/api/library/packs/' + (await created.json()).pack.id
+  const uploaded = await request.post(packUrl + '/files', {
+    multipart: { file: { name, mimeType: 'application/zip', buffer: archive }, rel_path: name },
+  })
+  expect(uploaded.ok()).toBeTruthy()
+  expect((await request.post(packUrl + '/finalize')).ok()).toBeTruthy()
+}
 
-test.beforeAll(() => {
+test('Finder Library UI, ZIP explorer, Inbox save, dedupe modal, Tutor RAG & responsive audit', async ({ page, server }, testInfo) => {
+  const SHOT_DIR = testInfo.outputPath('library')
   fs.mkdirSync(SHOT_DIR, { recursive: true })
-})
-
-test('Finder Library UI, ZIP explorer, Inbox save, dedupe modal, Tutor RAG & responsive audit', async ({ page }) => {
-  test.skip(!process.env.ATLAS_TEST_URL, 'Seeded Library UI audit — set ATLAS_TEST_URL to a seeded Atlas server (e.g. http://127.0.0.1:8003) to run it.')
+  await seedLibrary(page.request, server)
   const consoleErrors: string[] = []
   const pageErrors: string[] = []
   page.on('console', (m) => {
@@ -22,7 +42,7 @@ test('Finder Library UI, ZIP explorer, Inbox save, dedupe modal, Tutor RAG & res
   page.on('pageerror', (err) => pageErrors.push(err.message))
 
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto(`${BASE}/library`, { waitUntil: 'networkidle' })
+  await page.goto(`${server}/library`, { waitUntil: 'networkidle' })
   await page.waitForSelector('.finder-shell')
   await page.waitForSelector('.file-row')
 
@@ -64,10 +84,10 @@ test('Finder Library UI, ZIP explorer, Inbox save, dedupe modal, Tutor RAG & res
   await expect(bookRow.getByRole('button', { name: /Save in Inbox/i })).toBeEnabled()
   await bookRow.getByRole('button', { name: /Close/i }).click()
 
-  // Go back to All Files and open OneDrive_4_12-19-2026.zip
+  // Go back to All Files and open the uploaded archive.
   await page.locator('.finder-sidebar').getByRole('button', { name: /All Files/ }).click()
   await page.waitForSelector('.file-row')
-  await page.locator('.file-row-info', { hasText: 'OneDrive_4_12-19-2026.zip' }).first().click()
+  await page.locator('.file-row-name[title="Sample Computing.zip"]').click()
   await page.waitForSelector('.zip-explorer')
   await expect(page.locator('.zip-entries-list')).toContainText('Main Student book.pdf')
   await expect(page.locator('.zip-entries-list')).toContainText('Unit 3 Revision Guide.pdf')
@@ -84,7 +104,7 @@ test('Finder Library UI, ZIP explorer, Inbox save, dedupe modal, Tutor RAG & res
   // Test "Filter Library to this ZIP" button
   await page.getByRole('button', { name: /Filter Library to this ZIP/i }).click()
   await page.waitForSelector('.finder-filter-chip')
-  await expect(page.locator('.finder-filter-chip')).toContainText('OneDrive_4_12-19-2026')
+  await expect(page.locator('.finder-filter-chip')).toContainText('Sample Computing')
   await page.locator('.finder-filter-chip button').click()
 
   // Test Upload Modal SHA-256 duplicate pre-check (unique content per project so parallel runs don't collide)
@@ -133,4 +153,26 @@ test('Finder Library UI, ZIP explorer, Inbox save, dedupe modal, Tutor RAG & res
 
   expect(pageErrors, `Page errors: ${pageErrors.join(' | ')}`).toEqual([])
   expect(consoleErrors, `Console errors: ${consoleErrors.join(' | ')}`).toEqual([])
+})
+
+test('Ask Tutor uses evidence beyond the cover and keeps the selected PDF for follow-ups', async ({ page, server }) => {
+  await seedLibrary(page.request, server)
+  await page.goto(server + '/library')
+  await page.locator('.file-row-name[title="Main Student book.pdf"]').click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Ask Tutor' }).click()
+  await expect(page.getByPlaceholder(/Ask about flowcharts/)).toHaveValue('Summarise Main Student book.pdf')
+  const send = page.getByRole('button', { name: 'Send (Enter)' })
+  const replies = page.locator('.msg-assistant-body')
+  await send.click()
+  await expect(replies.first()).toContainText('pseudocode')
+  await expect(replies.first()).not.toContainText(/all rights reserved|grade boundary/i)
+  await page.getByPlaceholder(/Ask a follow-up/).fill('Break it down a bit more')
+  await send.click()
+  const second = replies.nth(1)
+  await expect(second).toContainText('Work on one point first.')
+  await expect(second).toContainText('Practice example')
+  await expect(second).toContainText('Try it')
+  await second.locator('summary').click()
+  await expect(second.locator('.source-chip')).toHaveCount(1)
+  await expect(second.locator('.source-chip')).toContainText('Main Student book.pdf')
 })

@@ -9,6 +9,7 @@ from typing import Any
 from fastapi import APIRouter, Body, HTTPException
 
 from .. import ai
+from .. import preferences as pref_store
 from ..config import (
     APP_VERSION,
     DATA_DIR,
@@ -60,17 +61,19 @@ def health() -> dict[str, Any]:
 @router.get("/api/settings")
 def get_settings() -> dict[str, Any]:
     with get_db() as conn:
+        prefs = pref_store.get_preferences(conn)
         return {
             "setup_complete": get_setting(conn, "setup_complete", True),
             "user_name": get_setting(conn, "user_name", ""),
-            "daily_minutes": int(get_setting(conn, "daily_minutes", 60) or 60),
-            "theme": get_setting(conn, "theme", "system"),
+            "daily_minutes": int(prefs["study_schedule"]["default_minutes"]),
+            "theme": prefs["appearance"]["theme"],
             "paused_dates": get_setting(conn, "paused_dates", []) or [],
             "sessions": exam_sessions(conn, include_empty=True),
             "ai": ai.ai_info(),
             "storage": _storage_info(conn),
             "paths": {"data": str(DATA_DIR), "inbox": str(MATERIALS_DIR)},
             "version": APP_VERSION,
+            **pref_store.public_preferences(conn),
         }
 
 
@@ -82,16 +85,19 @@ def patch_settings(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
             set_setting(conn, "user_name", name)
         if "daily_minutes" in body:
             try:
-                minutes = int(body["daily_minutes"])
-            except Exception:
-                raise HTTPException(400, "daily_minutes must be a number")
-            if minutes > 240:
-                minutes = 240
-            if minutes < 15:
-                minutes = 15
-            set_setting(conn, "daily_minutes", minutes)
+                pref_store.set_legacy_daily_minutes(conn, body["daily_minutes"])
+            except ValueError as exc:
+                raise HTTPException(400, str(exc))
         if "theme" in body and body["theme"] in ("light", "dark", "system"):
-            set_setting(conn, "theme", body["theme"])
+            pref_store.set_legacy_theme(conn, body["theme"])
+        try:
+            if "preferences" in body:
+                pref_store.update_preferences(conn, body["preferences"])
+            for key, value in body.items():
+                if key in pref_store.SECTION_ALIASES:  # a single section can be sent on its own
+                    pref_store.update_section(conn, key, value)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc))
         if "ai_mode" in body:
             if body["ai_mode"] not in ("online", "offline"):
                 raise HTTPException(400, "ai_mode must be online or offline")
@@ -120,6 +126,17 @@ def patch_settings(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
                 except Exception:
                     raise HTTPException(400, f"Invalid date/time for session {s['id']}")
                 conn.execute("UPDATE exam_sessions SET date=?, start_time=?, end_time=?, room=? WHERE id=?", (date_v, start_v, end_v, room_v, s["id"]))
+    return get_settings()
+
+
+@router.post("/api/settings/reset")
+def reset_settings_section(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
+    """Reset one preferences section only. Papers, work, grades, sessions and keys are left alone."""
+    with get_db() as conn:
+        try:
+            pref_store.reset_section(conn, str(body.get("section") or ""))
+        except ValueError as exc:
+            raise HTTPException(400, str(exc))
     return get_settings()
 
 

@@ -117,7 +117,8 @@ def _eval_runs(code: str, test: dict[str, Any]) -> tuple[bool, list[str]]:
     runs = test.get("runs") or [{"stdin": test.get("stdin", "")}]
     with tempfile.TemporaryDirectory(prefix="atlas_test_") as tmp:
         for idx, run in enumerate(runs, 1):
-            res = _run_process(code, run.get("stdin", ""), tmp)
+            run_code_text = (((run.get("prelude") or test.get("prelude") or "") + "\n" + code) if (run.get("prelude") or test.get("prelude")) else code)
+            res = _run_process(run_code_text, run.get("stdin", ""), tmp)
             label = f"run {idx}: " if len(runs) > 1 else ""
             if res["timed_out"]:
                 problems.append(f"{label}timed out after {RUN_TIMEOUT_SECONDS:.0f}s (possible infinite loop waiting for input).")

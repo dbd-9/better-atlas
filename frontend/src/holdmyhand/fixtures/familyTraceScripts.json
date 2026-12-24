@@ -1,0 +1,557 @@
+{
+ "u4-parcel": {
+  "trace_script": {
+   "variables": {
+    "numParcels": 1,
+    "parcel": 1,
+    "grandTotal": 0.0
+   },
+   "steps": [
+    {
+     "id": "t1",
+     "nodeId": "p_count",
+     "label": "INPUT numParcels",
+     "input": {
+      "variable": "numParcels",
+      "prompt": "Number of parcels (1-6): ",
+      "kind": "count",
+      "parse": "int"
+     },
+     "semantic": "input_count"
+    },
+    {
+     "id": "t2",
+     "nodeId": "p_dims",
+     "label": "INPUT parcel 1",
+     "note": "Read parcel 1: 30,30,30,10,no,yes (90 cm, 10 kg, tracking)",
+     "set": {
+      "height": 30,
+      "length": 30,
+      "width": 30,
+      "weight": 10,
+      "signature": "no",
+      "tracking": "yes"
+     },
+     "semantic": "input_parcel"
+    },
+    {
+     "id": "t3",
+     "nodeId": "p_size",
+     "label": "size = height + length + width",
+     "set": {
+      "size": 90
+     },
+     "note": "size = 30 + 30 + 30 = 90 cm",
+     "semantic": "calculate"
+    },
+    {
+     "id": "t4",
+     "nodeId": "p_size_band",
+     "label": "sizePrice",
+     "set": {
+      "sizePrice": 5
+     },
+     "note": "90 < 95 → sizePrice = £5.00",
+     "semantic": "band"
+    },
+    {
+     "id": "t5",
+     "nodeId": "p_weight_band",
+     "label": "weightPrice",
+     "set": {
+      "weightPrice": 20
+     },
+     "note": "10 kg is over 2 up to 15 → weightPrice = £20.00",
+     "semantic": "band"
+    },
+    {
+     "id": "t6",
+     "nodeId": "p_price",
+     "label": "base = higher(sizePrice, weightPrice)",
+     "set": {
+      "base": 20
+     },
+     "note": "Higher of £5 and £20 is £20.00 — do not add both",
+     "semantic": "choose_higher"
+    },
+    {
+     "id": "t7",
+     "nodeId": "p_extras",
+     "label": "extras = signature + tracking",
+     "set": {
+      "extras": 5
+     },
+     "note": "Tracking yes, signature no → extras = £5.00",
+     "semantic": "extras"
+    },
+    {
+     "id": "t8",
+     "nodeId": "p_add",
+     "label": "grandTotal = grandTotal + base + extras",
+     "set": {
+      "grandTotal": 25
+     },
+     "note": "grandTotal = 0 + 20 + 5 = £25.00",
+     "semantic": "accumulate"
+    },
+    {
+     "id": "t9",
+     "nodeId": "p_total",
+     "label": "OUTPUT grandTotal",
+     "output": "Total: £{{grandTotal}}.00",
+     "semantic": "output_total"
+    },
+    {
+     "id": "t10",
+     "nodeId": "p_end",
+     "label": "END",
+     "semantic": "end",
+     "end": true
+    }
+   ]
+  },
+  "trace_demo": {
+   "inputs": [
+    "1"
+   ],
+   "expected": [
+    "Total: £25.00"
+   ],
+   "note": "Labelled demonstration: 1 parcel, 90 cm, 10 kg, tracking only."
+  }
+ },
+ "u4-cinema": {
+  "trace_script": {
+   "variables": {
+    "available": 40,
+    "tickets": 5,
+    "subtotal": 0.0,
+    "ticket": 1
+   },
+   "steps": [
+    {
+     "id": "t1",
+     "nodeId": "c_tickets",
+     "label": "INPUT tickets",
+     "input": {
+      "variable": "tickets",
+      "prompt": "How many tickets (1-8, 0 to finish): ",
+      "kind": "count",
+      "parse": "int"
+     },
+     "semantic": "input_count"
+    },
+    {
+     "id": "t2",
+     "nodeId": "c_avail_dec",
+     "label": "tickets <= available?",
+     "note": "5 <= 40 → Yes",
+     "semantic": "check_seats"
+    },
+    {
+     "id": "t3",
+     "nodeId": "c_age",
+     "label": "Ticket 1 age 8",
+     "set": {
+      "age": 8,
+      "category": "Child",
+      "price": 6.5
+     },
+     "note": "Age 8 → Child £6.50",
+     "semantic": "price_ticket"
+    },
+    {
+     "id": "t4",
+     "nodeId": "c_age",
+     "label": "Ticket 2 age 15",
+     "set": {
+      "age": 15,
+      "category": "Teen",
+      "price": 8.5
+     },
+     "note": "Age 15 → Teen £8.50",
+     "semantic": "price_ticket"
+    },
+    {
+     "id": "t5",
+     "nodeId": "c_age",
+     "label": "Ticket 3 age 40",
+     "set": {
+      "age": 40,
+      "category": "Adult",
+      "price": 11
+     },
+     "note": "Age 40 → Adult £11.00",
+     "semantic": "price_ticket"
+    },
+    {
+     "id": "t6",
+     "nodeId": "c_age",
+     "label": "Ticket 4 age 70",
+     "set": {
+      "age": 70,
+      "category": "Senior",
+      "price": 8
+     },
+     "note": "Age 70 → Senior £8.00",
+     "semantic": "price_ticket"
+    },
+    {
+     "id": "t7",
+     "nodeId": "c_age",
+     "label": "Ticket 5 age 30",
+     "set": {
+      "age": 30,
+      "category": "Adult",
+      "price": 11
+     },
+     "note": "Age 30 → Adult £11.00",
+     "semantic": "price_ticket"
+    },
+    {
+     "id": "t8",
+     "nodeId": "c_discount",
+     "label": "discount = 10% of subtotal",
+     "set": {
+      "subtotal": 45,
+      "discount": 4.5,
+      "totalText": "40.50",
+      "available": 35
+     },
+     "note": "subtotal £45.00; 5 tickets → 10% discount £4.50; total £40.50; seats 35",
+     "semantic": "discount"
+    },
+    {
+     "id": "t9",
+     "nodeId": "c_receipt",
+     "label": "OUTPUT receipt",
+     "output": "Total: £{{totalText}}",
+     "semantic": "output_total"
+    },
+    {
+     "id": "t10",
+     "nodeId": "c_end",
+     "label": "END",
+     "semantic": "end",
+     "end": true
+    }
+   ]
+  },
+  "trace_demo": {
+   "inputs": [
+    "5"
+   ],
+   "expected": [
+    "Total: £40.50"
+   ],
+   "note": "Labelled demonstration: mixed group of 5 tickets."
+  }
+ },
+ "u4-car-rental": {
+  "trace_script": {
+   "variables": {
+    "rate": 35,
+    "includedPerDay": 100,
+    "pencePerMile": 15,
+    "deposit": 150
+   },
+   "steps": [
+    {
+     "id": "t1",
+     "nodeId": "r_vehicle",
+     "label": "INPUT vehicleType",
+     "input": {
+      "variable": "vehicleType",
+      "prompt": "Vehicle (E=Economy, C=Compact, S=SUV, V=Van): ",
+      "kind": "text",
+      "parse": "upper"
+     },
+     "semantic": "input_vehicle"
+    },
+    {
+     "id": "t2",
+     "nodeId": "r_days",
+     "label": "INPUT days",
+     "input": {
+      "variable": "days",
+      "prompt": "Rental days (1-30): ",
+      "kind": "count",
+      "parse": "int"
+     },
+     "semantic": "input_days"
+    },
+    {
+     "id": "t3",
+     "nodeId": "r_miles",
+     "label": "INPUT miles",
+     "input": {
+      "variable": "miles",
+      "prompt": "Miles to be driven (0 or more): ",
+      "kind": "count",
+      "parse": "int"
+     },
+     "semantic": "input_miles"
+    },
+    {
+     "id": "t4",
+     "nodeId": "r_included",
+     "label": "included = includedPerDay * days",
+     "set": {
+      "included": 300
+     },
+     "note": "included = 100 × 3 = 300 miles",
+     "semantic": "calculate"
+    },
+    {
+     "id": "t5",
+     "nodeId": "r_extra",
+     "label": "extraMiles = max(0, miles - included)",
+     "set": {
+      "extraMiles": 1
+     },
+     "note": "301 − 300 = 1 extra mile",
+     "semantic": "calculate"
+    },
+    {
+     "id": "t6",
+     "nodeId": "r_charge",
+     "label": "mileageCharge",
+     "set": {
+      "mileageCharge": 0.15
+     },
+     "note": "1 × 15p = £0.15",
+     "semantic": "calculate"
+    },
+    {
+     "id": "t7",
+     "nodeId": "r_rental",
+     "label": "rentalCost",
+     "set": {
+      "rentalCost": 105.15,
+      "payableNow": 255.15
+     },
+     "note": "rentalCost = 35 × 3 + 0.15 = £105.15; deposit £150.00 separate; payable now £255.15",
+     "semantic": "calculate"
+    },
+    {
+     "id": "t8",
+     "nodeId": "r_output",
+     "label": "OUTPUT quote",
+     "output": "Rental cost: £{{rentalCost}} — deposit £{{deposit}} — payable now £{{payableNow}}",
+     "semantic": "output_quote"
+    },
+    {
+     "id": "t9",
+     "nodeId": "r_end",
+     "label": "END",
+     "semantic": "end",
+     "end": true
+    }
+   ]
+  },
+  "trace_demo": {
+   "inputs": [
+    "E",
+    "3",
+    "301"
+   ],
+   "expected": [
+    "Rental cost: £105.15 — deposit £150 — payable now £255.15"
+   ],
+   "note": "Labelled demonstration: Economy, 3 days, one mile over the 300-mile allowance."
+  }
+ },
+ "u4-hotel": {
+  "trace_script": {
+   "variables": {
+    "roomRate": 85,
+    "capacity": 2,
+    "nights": 3,
+    "guests": 2
+   },
+   "steps": [
+    {
+     "id": "t1",
+     "nodeId": "h_dates",
+     "label": "INPUT checkIn, checkOut",
+     "note": "Read 2026-01-30 to 2026-02-02",
+     "set": {
+      "checkIn": "2026-01-30",
+      "checkOut": "2026-02-02",
+      "nights": 3
+     },
+     "semantic": "input_dates"
+    },
+    {
+     "id": "t2",
+     "nodeId": "h_nights",
+     "label": "nights = checkOut - checkIn",
+     "note": "2026-02-02 − 2026-01-30 = 3 nights (crosses the month boundary)",
+     "semantic": "calculate"
+    },
+    {
+     "id": "t3",
+     "nodeId": "h_guests",
+     "label": "INPUT adults, children",
+     "note": "Read 2 adults, 0 children → guests = 2",
+     "set": {
+      "adults": 2,
+      "children": 0,
+      "guests": 2
+     },
+     "semantic": "input_guests"
+    },
+    {
+     "id": "t4",
+     "nodeId": "h_room",
+     "label": "INPUT category",
+     "note": "Standard sleeps 2; 2 guests fits → rate £85/night",
+     "set": {
+      "category": "Standard"
+     },
+     "semantic": "input_room"
+    },
+    {
+     "id": "t5",
+     "nodeId": "h_services",
+     "label": "INPUT breakfast, parking",
+     "note": "Breakfast yes, parking yes",
+     "set": {
+      "breakfast": "yes",
+      "parking": "yes"
+     },
+     "semantic": "input_services"
+    },
+    {
+     "id": "t6",
+     "nodeId": "h_costs",
+     "label": "roomCost, breakfastCost, parkingCost",
+     "set": {
+      "roomCost": 255,
+      "breakfastCost": 75,
+      "parkingCost": 24
+     },
+     "note": "Room 3 × £85 = £255.00; breakfast 2 × 3 × £12.50 = £75.00; parking 3 × £8.00 = £24.00",
+     "semantic": "calculate"
+    },
+    {
+     "id": "t7",
+     "nodeId": "h_total",
+     "label": "total",
+     "set": {
+      "total": 354
+     },
+     "note": "Total = £255.00 + £75.00 + £24.00 = £354.00",
+     "semantic": "calculate"
+    },
+    {
+     "id": "t8",
+     "nodeId": "h_output",
+     "label": "OUTPUT stay and costs",
+     "output": "Total: £{{total}}.00 for {{nights}} nights",
+     "semantic": "output_total"
+    },
+    {
+     "id": "t9",
+     "nodeId": "h_end",
+     "label": "END",
+     "semantic": "end",
+     "end": true
+    }
+   ]
+  },
+  "trace_demo": {
+   "inputs": [],
+   "expected": [
+    "Total: £354.00 for 3 nights"
+   ],
+   "note": "Labelled demonstration: 3 nights across January/February, Standard, 2 adults, breakfast and parking."
+  }
+ },
+ "u4-sports": {
+  "trace_script": {
+   "variables": {
+    "entrants": 2,
+    "entrant": 1
+   },
+   "steps": [
+    {
+     "id": "t1",
+     "nodeId": "s_count",
+     "label": "INPUT entrants",
+     "input": {
+      "variable": "entrants",
+      "prompt": "Number of entrants (2-8): ",
+      "kind": "count",
+      "parse": "int"
+     },
+     "semantic": "input_count"
+    },
+    {
+     "id": "t2",
+     "nodeId": "s_name",
+     "label": "INPUT name (entrant 1)",
+     "note": "Entrant 1 name Ada; scores 90, 80, 70",
+     "set": {
+      "name1": "Ada",
+      "total1": 240,
+      "best1": 90,
+      "avg1": "80.00"
+     },
+     "semantic": "input_entrant"
+    },
+    {
+     "id": "t3",
+     "nodeId": "s_name",
+     "label": "INPUT name (entrant 2)",
+     "note": "Entrant 2 name Ben; scores 80, 80, 80",
+     "set": {
+      "name2": "Ben",
+      "total2": 240,
+      "best2": 80,
+      "avg2": "80.00"
+     },
+     "semantic": "input_entrant"
+    },
+    {
+     "id": "t4",
+     "nodeId": "s_rank",
+     "label": "sort by total desc, best desc, name A-Z",
+     "note": "Totals tie at 240; Ada best 90 beats Ben best 80 → Ada 1st",
+     "semantic": "rank"
+    },
+    {
+     "id": "t5",
+     "nodeId": "s_output",
+     "label": "OUTPUT ranked entrants",
+     "output": "1. {{name1}} - total {{total1}}, average {{avg1}}, best {{best1}}",
+     "semantic": "output_ranked"
+    },
+    {
+     "id": "t6",
+     "nodeId": "s_output",
+     "label": "OUTPUT winner",
+     "output": "Winner: {{name1}}",
+     "semantic": "output_winner"
+    },
+    {
+     "id": "t7",
+     "nodeId": "s_end",
+     "label": "END",
+     "semantic": "end",
+     "end": true
+    }
+   ]
+  },
+  "trace_demo": {
+   "inputs": [
+    "2"
+   ],
+   "expected": [
+    "1. Ada - total 240, average 80.00, best 90",
+    "Winner: Ada"
+   ],
+   "note": "Labelled demonstration: Ada 90/80/70 vs Ben 80/80/80 — tie broken by best score."
+  }
+ }
+}

@@ -2,15 +2,15 @@
 
 Atlas is a local-first revision hub for **Pearson BTEC Level 3 National in Computing** (Unit 3 · 31770H and Unit 4 · 31771H). It runs on your computer, stores everything in one local `data/` folder, and starts in **Offline** mode until you choose a provider.
 
-- **Current release:** [Atlas v1.1.0](https://github.com/danisyntax/atlas/releases/tag/v1.1.0) ([source ZIP](https://github.com/danisyntax/atlas/releases/download/v1.1.0/atlas-v1.1.0-source.zip), [checksums](https://github.com/danisyntax/atlas/releases/download/v1.1.0/SHA256SUMS.txt))
-- **Branches:** [`main`](https://github.com/danisyntax/atlas/tree/main) and [`devbranch`](https://github.com/danisyntax/atlas/tree/devbranch) both contain the v1.1.0 updates.
-- **Full documentation:** [README](https://github.com/danisyntax/atlas/blob/v1.1.0/README.md)
+- **Current release:** [Atlas v1.2.1](https://github.com/danisyntax/atlas/releases/tag/v1.2.1) ([source ZIP](https://github.com/danisyntax/atlas/releases/download/v1.2.1/atlas-v1.2.1-source.zip), [checksums](https://github.com/danisyntax/atlas/releases/download/v1.2.1/SHA256SUMS.txt))
+- **Branches:** [`devbranch`](https://github.com/danisyntax/atlas/tree/devbranch) contains the v1.2.1 release; [`main`](https://github.com/danisyntax/atlas/tree/main) remains at v1.1.0.
+- **Full documentation:** [README](https://github.com/danisyntax/atlas/blob/v1.2.1/README.md)
 
 ## 1. Run from the source ZIP (recommended for a new install)
 
 **You need:** Python 3.12 with [uv](https://docs.astral.sh/uv/), plus Node.js 20+ and npm (used to build the interface).
 
-1. Download the [source ZIP](https://github.com/danisyntax/atlas/releases/download/v1.1.0/atlas-v1.1.0-source.zip) and extract it.
+1. Download the [source ZIP](https://github.com/danisyntax/atlas/releases/download/v1.2.1/atlas-v1.2.1-source.zip) and extract it.
 2. Open a terminal in the extracted `atlas` folder and run the launcher:
 
 ```bash
@@ -37,7 +37,7 @@ cd atlas
 ./scripts/start.sh
 ```
 
-Use `--branch devbranch` instead if you want the development branch. Both branches include the v1.1.0 updates.
+Use `--branch devbranch` instead if you want the development branch, which contains the v1.2.1 updates.
 
 ### Upgrading an existing checkout
 
@@ -70,13 +70,23 @@ Open **http://127.0.0.1:8000**. The container mounts `./data` at `/app/data`; co
 
 ## 5. Connect an AI provider (optional)
 
-Everything except live AI answers and optional web search works fully offline. To use AI, open **Settings → AI & mode** or the setup assistant, choose a provider preset (OpenCode, OpenAI/Codex, DeepSeek, Z.ai/GLM, Google Gemini, Ollama or a custom endpoint), paste your own API key and press **Save and test**. Keys are stored only in your local SQLite database (or `.env` for OpenCode) and are masked in the UI. Check the [provider documentation](https://github.com/danisyntax/atlas/blob/v1.1.0/README.md#offline--online-mode-providers--credentials) for endpoints and custom JSON.
+Everything except live AI answers and optional web search works fully offline. To use AI, open **Settings → AI & mode** or the setup assistant, choose a provider preset (OpenCode, OpenAI/Codex, DeepSeek, Z.ai/GLM, Google Gemini, Ollama or a custom endpoint), paste your own API key and press **Save and test**. Keys are stored only in your local SQLite database (or `.env` for OpenCode) and are masked in the UI. Check the [provider documentation](https://github.com/danisyntax/atlas/blob/v1.2.1/README.md#offline--online-mode-providers--credentials) for endpoints and custom JSON.
 
-## 6. What’s new in v1.1.0
+## 6. What’s new in v1.2.1
 
-- **Unit 3 & Unit 4 sidebar tabs:** switch between purple **Unit 3** and blue **Unit 4** tabs (plus a mobile `U3 | U4` top-bar toggle) to declutter Overview, Learn, Practice, Post-exam review and Grades. **Library** and **Tutor** sit in a shared section underneath.
-- **Finder-style Library:** color-coded sidebar, Folder + sortable 6-column List views, Path Bar, client + server SHA-256 duplicate protection, ZIP archive contents explorer, and universal **Inbox** textbooks indexed up to 1.2M characters / 750 chunks (with **Re-index text** in Quick Look and automatic skipping of Office `~$*` temp lock files).
-- **Atlas Revision Guide Tutor:** active teaching skill that teaches directly from your PDFs and textbooks with worked examples and one-question-at-a-time checks, context-aware follow-up retrieval, BTEC acronym expansion, smart web fallback when local sources are insufficient, and scaled token budgets for reasoning models.
+- **Undo/redo fixed:** Cmd/Ctrl+Z, Shift+Cmd/Ctrl+Z and Ctrl+Y work on the flowchart canvas and in the pseudocode editor (with visible Undo/Redo buttons), and in test plan, PID, evaluation and annotation text fields.
+- **Four connection dots back:** drag from any of the four dots on a flowchart shape to another shape to add an arrow (click-to-connect fallback for touch). New shapes avoid overlaps and the inspector.
+- **Practice papers show their own scenario:** Car rental, Cinema bookings, Hotel reservations, Parcel collection, Sports competition and the Unit 3 practice projects each render their own booklet instead of typing-speed text; Choose labels them as Atlas practice families.
+- **Better teaching, less clutter:** each Unit 4 typing step has its own reason, two progressive hints, a check and the matched paper quote (new Hint button in Guided). Review now shows your submitted answer beside the worked answer. Offline Tutor answers greetings such as “hi” and “teach me” with a topic menu instead of the refusal.
+- **Small screens:** Guided flowchart and Gantt scroll and keep a usable working height instead of collapsing.
+
+### Also in v1.2.0
+
+- **HoldMyHand standalone learning app (`/holdmyhand`):** Choose/Resume → Work → Review with a compact app bar, optional Paper reading, explicit Watch teaching frames and **Where to look while coding** guidance in Guided Python.
+- **Roomier flowcharts with straight arrows:** nodes have generous spacing, arrows stay straight and only turn when needed, retries and loop-backs use clean lanes, and Watch frames the active branch with its destination.
+- **More practice families:** Unit 4 Parcel collection, Cinema bookings, Hotel reservations, Car rental and Sports competition; Unit 3 School network upgrade, Cinema booking platform, Hospital appointments system and Retail stock-management rollout — each with reviewed code, tests, test plan, evaluation and rubric feedback.
+- **Unit 3 Gantt Studio & Settings:** full-width Microsoft Project-style Gantt workspace with budget suggestions and Undo; searchable 10-section Settings centre; optional reminder-only timer.
+- **Interactive Python, offline packs & sync:** bounded genuine interactive runs, offline Pyodide, queued sync with conflicts, and fixes for Exam gating, popup dismissal, translucent highlights and paper annotation alignment.
 
 ## 7. Past-paper exam scenarios
 

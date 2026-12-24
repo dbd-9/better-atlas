@@ -284,24 +284,27 @@ def test_tutor_passes_reasoning_content_back_on_follow_up(client, monkeypatch, r
         assert prior and prior[-1]["content"] == "Answer 1"
         assert prior[-1]["reasoning_content"] == "reason-1"
         msgs = client.get(f"/api/tutor/conversations/{cid}").json()["messages"]
-        assert msgs[-1]["role"] == "assistant" and msgs[-1]["reasoning"] == "reason-2"
+        assert msgs[-1]["role"] == "assistant"
+        assert all("reasoning" not in m for m in [r1["message"], r2["message"], *msgs])
     finally:
         client.delete(f"/api/tutor/conversations/{cid}")
 
 
-def test_online_review_analysis_uses_second_person_prompt(client, monkeypatch, restore_ai):
+@pytest.mark.parametrize("formatted", [False, True])
+def test_online_review_analysis_uses_second_person_prompt(client, monkeypatch, restore_ai, formatted):
     seen = {}
 
     def fake_chat(messages, temperature=0.2, max_tokens=900):
         seen["prompt"] = messages[-1]["content"]
-        return json.dumps([{
+        feedback = json.dumps([{
             "topic": "Validation", "question": "Your loop never re-asks",
             "what_happened": "You sent the error straight to END.",
             "why_lost": "Invalid input is never re-asked.", "fix": "Loop back to INPUT length.",
             "marks_lost": 1, "severity": "high",
             "practice_route": "/practice?tab=flowchart&scenario=solar-quote",
             "practice_label": "Loop practice", "lesson_id": "u4-flowchart-symbols",
-        }])
+        }], indent=2 if formatted else None)
+        return f"```json\n{feedback}\n```" if formatted else feedback
 
     monkeypatch.setattr(ai, "chat_completion", fake_chat)
     client.put("/api/settings/ai", json={"mode": "online", "effort": "high", "api_key": "oc_sk_test_abcdefgh"})

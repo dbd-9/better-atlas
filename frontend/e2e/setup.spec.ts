@@ -1,43 +1,16 @@
-import { expect, test as base, type Page } from '@playwright/test'
-import { spawn } from 'node:child_process'
-import { once } from 'node:events'
+import { expect, type Page } from '@playwright/test'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { resolve, join } from 'node:path'
-
-// A new local process, random port and disposable database for each test. No live profile or keys.
-const test = base.extend<{ server: string }>({
-  server: async ({}, use) => {
-    const data = await mkdtemp(join(tmpdir(), 'atlas-setup-'))
-    const backend = resolve('../backend')
-    const python = join(backend, '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python')
-    const child = spawn(python, ['-m', 'uvicorn', 'app.main:app', '--port', '0', '--host', '127.0.0.1'], {
-      cwd: backend, env: { ...process.env, ATLAS_DATA_DIR: data, ATLAS_FRONTEND_DIST: resolve('dist-test'), OPENCODE_API_KEY: '', ATLAS_WEB_ENABLED: '0' },
-    })
-    try {
-      const address = await new Promise<string>((ready, fail) => {
-        child.once('error', fail)
-        let log = ''
-        child.stderr.on('data', chunk => {
-          log += chunk
-          const match = log.match(/Uvicorn running on (http:\/\/127\.0\.0\.1:\d+)/)
-          if (match) ready(match[1])
-        })
-        child.once('exit', () => fail(new Error(log)))
-      })
-      await use(address)
-    } finally {
-      if (child.exitCode == null && !child.signalCode && child.pid) {
-        const closed = once(child, 'exit')
-        child.kill()
-        await closed
-      }
-      await rm(data, { recursive: true, force: true })
-    }
-  },
-})
+import { join, resolve } from 'node:path'
+import { test } from './atlas'
 
 function next(page: Page) { return page.getByRole('button', { name: 'Next', exact: true }).click() }
+async function openSettingsCategory(page: Page, label: string) {
+  const back = page.locator('.set-mobile-head button', { hasText: 'All settings' })
+  if (await back.isVisible().catch(() => false)) { await back.click(); await page.waitForTimeout(100) }
+  await page.locator('.set-nav-item', { hasText: label }).first().click()
+  await page.waitForTimeout(200)
+}
 const note = (name: string, text: string) => ({ name, mimeType: 'text/plain', buffer: Buffer.from(text) })
 async function checkStep(page: Page, title: string) {
   await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible()
@@ -100,7 +73,7 @@ test('first launch, file review, marks and returning learner', async ({ page, se
   await page.goto(server + '/grades')
   await expect(page.getByRole('button', { name: 'Edit Unit 4 total' })).toBeVisible()
   await expect(page.getByLabel('Unit 3 Part B number')).toHaveValue('19')
-  await page.goto(server + '/settings')
+  await page.goto(server + '/settings#profile')
   await page.getByRole('button', { name: 'Open setup' }).click()
   await checkStep(page, 'Welcome to Atlas')
   await expect(page.getByLabel('Your name')).toHaveValue('Sam')
@@ -165,7 +138,7 @@ test('recorded totals survive opening a breakdown and drafts survive toggling', 
   page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()) })
   const grades = async () => (await (await page.request.get(server + '/api/grades')).json()).units
   const reopen = async () => {
-    await page.goto(server + '/settings')
+    await page.goto(server + '/settings#profile')
     await page.getByRole('button', { name: 'Open setup' }).click()
     await checkStep(page, 'Welcome to Atlas')
     await next(page); await checkStep(page, 'Choose how to study')
@@ -381,11 +354,15 @@ test('first connection error is visible and unrelated Settings edits survive', a
     json: { ok: false, error: 'AI provider returned HTTP 401. Check your API key.' },
   }))
   await page.goto(server + '/settings')
+  await page.waitForSelector('.set-layout')
+  await openSettingsCategory(page, 'Profile & study plan')
   await page.getByLabel('Your name').fill('Taylor')
-  const room = page.getByLabel('Room').first()
-  await room.fill('A12')
   const limit = page.getByRole('slider')
   await limit.press('ArrowLeft')
+  await openSettingsCategory(page, 'Exam schedule')
+  const room = page.getByLabel('Room').first()
+  await room.fill('A12')
+  await openSettingsCategory(page, 'AI & privacy')
   const provider = page.locator('#atlas-provider')
   await provider.getByRole('button', { name: 'Online', exact: true }).click()
   await provider.getByRole('combobox', { name: 'Provider', exact: true }).selectOption('ollama')
@@ -395,9 +372,11 @@ test('first connection error is visible and unrelated Settings edits survive', a
   ])
   await expect(provider.getByRole('alert')).toContainText('HTTP 401')
   await expect(provider.getByRole('alert')).toBeInViewport()
+  await openSettingsCategory(page, 'Profile & study plan')
   await expect(page.getByLabel('Your name')).toHaveValue('Taylor')
-  await expect(room).toHaveValue('A12')
-  await expect(limit).toHaveValue('55')
+  await expect(page.getByRole('slider')).toHaveValue('55')
+  await openSettingsCategory(page, 'Exam schedule')
+  await expect(page.getByLabel('Room').first()).toHaveValue('A12')
 })
 
 test('successful first test and top-bar mode changes keep Settings in sync', async ({ page, server }) => {
@@ -406,13 +385,17 @@ test('successful first test and top-bar mode changes keep Settings in sync', asy
     json: { ok: true, model_label: 'Local test model' },
   }))
   await page.goto(server + '/settings')
+  await page.waitForSelector('.set-layout')
+  await openSettingsCategory(page, 'AI & privacy')
   const provider = page.locator('#atlas-provider')
   const online = provider.getByRole('button', { name: 'Online', exact: true })
   await online.click()
   await provider.getByRole('combobox', { name: 'Provider', exact: true }).selectOption('ollama')
   await provider.getByRole('button', { name: 'Save and test' }).click()
   await expect(provider.getByRole('status')).toContainText('Connected to Local test model')
+  await openSettingsCategory(page, 'Profile & study plan')
   await page.getByLabel('Your name').fill('Alex')
+  await openSettingsCategory(page, 'AI & privacy')
   await provider.getByLabel('Base URL').fill('http://localhost:11435/v1')
   const chip = page.locator('.mode-chip')
   await chip.click()
@@ -420,6 +403,7 @@ test('successful first test and top-bar mode changes keep Settings in sync', asy
   await chip.click()
   await expect(online).toHaveAttribute('aria-pressed', 'true')
   await expect(provider.getByLabel('Base URL')).toHaveValue('http://localhost:11435/v1')
+  await openSettingsCategory(page, 'Profile & study plan')
   await expect(page.getByLabel('Your name')).toHaveValue('Alex')
 })
 
@@ -438,4 +422,24 @@ test('a chosen folder uploads every file inside it', async ({ page, server }) =>
     await expect(page.getByText('2 files in your library')).toBeVisible()
     await checkStep(page, 'Bring your files')
   } finally { await rm(dir, { recursive: true, force: true }) }
+})
+
+test('The offline revision guide explains a PID follow-up and marks a check', async ({ page, server }) => {
+  await page.request.post(server + '/api/setup/finish', { data: {} })
+  await page.goto(server + '/tutor')
+  const replies = page.locator('.msg-assistant-body')
+  const send = page.getByRole('button', { name: 'Send (Enter)' })
+  const ask = async (index: number, text: string, expected: string) => {
+    await page.getByPlaceholder(index ? /Ask a follow-up/ : /Ask about flowcharts/).fill(text)
+    await send.click()
+    await expect(replies.nth(index)).toContainText(expected)
+  }
+  await ask(0, 'What is expected of my PID?', 'business case')
+  await ask(1, 'Break it down a bit more, What do I write up', 'Start your PID with the business case.')
+  await expect(replies.nth(1)).toContainText('Practice example')
+  await expect(replies.nth(1)).not.toContainText(/Quick check first|What your sources confirm|Unit 4 examiner/)
+  await ask(2, 'Quiz me', 'Which deliverable entry is strongest?')
+  await ask(3, 'B', 'Correct.')
+  await expect(replies.nth(3)).toContainText('measurable')
+  await expect(replies.nth(3)).not.toContainText('Which deliverable entry is strongest?')
 })

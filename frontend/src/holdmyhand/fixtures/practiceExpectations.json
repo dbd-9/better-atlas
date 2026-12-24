@@ -1,0 +1,204 @@
+{
+ "summary": {
+  "activities": 5,
+  "checks_total": 46,
+  "passed": 46,
+  "partial": 0,
+  "missing": 0,
+  "complete": true,
+  "headline": "All reviewed checks passed."
+ },
+ "activities": [
+  {
+   "activity_id": "u4-a1-flowchart",
+   "status": "complete",
+   "total_checks": 11,
+   "checks": [
+    {
+     "id": "has_start_end",
+     "status": "pass"
+    },
+    {
+     "id": "bcs_symbols",
+     "status": "pass"
+    },
+    {
+     "id": "dead_ends",
+     "status": "pass"
+    },
+    {
+     "id": "labels",
+     "status": "pass"
+    },
+    {
+     "id": "count_validation",
+     "status": "pass"
+    },
+    {
+     "id": "size_calc",
+     "status": "pass"
+    },
+    {
+     "id": "limit_reject",
+     "status": "pass"
+    },
+    {
+     "id": "price_bands",
+     "status": "pass"
+    },
+    {
+     "id": "extras",
+     "status": "pass"
+    },
+    {
+     "id": "loop",
+     "status": "pass"
+    },
+    {
+     "id": "outputs",
+     "status": "pass"
+    }
+   ]
+  },
+  {
+   "activity_id": "u4-a2-pseudocode",
+   "status": "complete",
+   "total_checks": 8,
+   "checks": [
+    {
+     "id": "indentation",
+     "status": "pass"
+    },
+    {
+     "id": "loop",
+     "status": "pass"
+    },
+    {
+     "id": "count_validation",
+     "status": "pass"
+    },
+    {
+     "id": "size_calc",
+     "status": "pass"
+    },
+    {
+     "id": "limit_reject",
+     "status": "pass"
+    },
+    {
+     "id": "price_bands",
+     "status": "pass"
+    },
+    {
+     "id": "extras",
+     "status": "pass"
+    },
+    {
+     "id": "outputs",
+     "status": "pass"
+    }
+   ]
+  },
+  {
+   "activity_id": "u4-a3-testplan",
+   "status": "complete",
+   "total_checks": 8,
+   "checks": [
+    {
+     "id": "coverage",
+     "status": "pass"
+    },
+    {
+     "id": "boundaries",
+     "status": "pass"
+    },
+    {
+     "id": "specific_expected",
+     "status": "pass"
+    },
+    {
+     "id": "higher_rule",
+     "status": "pass"
+    },
+    {
+     "id": "over_limit",
+     "status": "pass"
+    },
+    {
+     "id": "extras_tested",
+     "status": "pass"
+    },
+    {
+     "id": "bad_type",
+     "status": "pass"
+    },
+    {
+     "id": "evidence_integrity",
+     "status": "pass"
+    }
+   ]
+  },
+  {
+   "activity_id": "u4-a4-program",
+   "status": "complete",
+   "total_checks": 13,
+   "checks": [
+    {
+     "id": "static_bands",
+     "status": "pass"
+    },
+    {
+     "id": "static_size",
+     "status": "pass"
+    },
+    {
+     "id": "static_highest",
+     "status": "pass"
+    },
+    {
+     "id": "static_extras",
+     "status": "pass"
+    },
+    {
+     "id": "static_limits",
+     "status": "pass"
+    },
+    {
+     "id": "evidence",
+     "status": "pass"
+    }
+   ]
+  },
+  {
+   "activity_id": "u4-a5-evaluation",
+   "status": "complete",
+   "total_checks": 6,
+   "checks": [
+    {
+     "id": "requirements",
+     "status": "pass"
+    },
+    {
+     "id": "quality",
+     "status": "pass"
+    },
+    {
+     "id": "conventions",
+     "status": "pass"
+    },
+    {
+     "id": "changes",
+     "status": "pass"
+    },
+    {
+     "id": "limitations",
+     "status": "pass"
+    },
+    {
+     "id": "evidence_integrity",
+     "status": "pass"
+    }
+   ]
+  }
+ ]
+}

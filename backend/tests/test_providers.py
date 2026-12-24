@@ -7,9 +7,37 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import httpx
 import pytest
 
-from app import ai, db, providers
+from app import ai, db, providers, study_policy
 from app.db import get_db
 from tests.test_setup import fresh  # noqa: F401  (isolated database and AI runtime fixture)
+
+
+@pytest.mark.parametrize(("protocol", "status", "payload"), [
+    ("chat", 200, {"choices": [{"message": {"refusal": "provider text", "content": None}}]}),
+    ("chat", 200, {"choices": [{"finish_reason": "content_filter"}]}),
+    ("responses", 200, {"output": [{"type": "message", "content": [
+        {"type": "refusal", "refusal": "provider text"}]}]}),
+    ("responses", 200, {"incomplete_details": {"reason": "content_filter"}}),
+    ("json", 200, {"refusal": "provider text"}),
+    ("chat", 400, {"error": {"code": "content_policy_violation", "message": "provider text"}}),
+])
+def test_structured_refusal_cannot_fall_back_to_a_lesson(fresh, monkeypatch, protocol, status, payload):
+    result = fresh.put("/api/settings/ai", json={
+        "mode": "online", "provider": "custom", "base_url": "https://example.org/v1", "model": "m",
+        "protocol": protocol, "template": providers.JSON_EXAMPLE,
+    })
+    assert result.status_code == 200
+    monkeypatch.setattr(ai.httpx.Client, "post", lambda *args, **kwargs: httpx.Response(status, json=payload))
+    with get_db() as conn:
+        ai.reload_runtime(conn)
+        answer = ai.tutor_reply(conn, "Explain my PID", [], use_web=False)
+    assert answer["answer"] == study_policy.REFUSAL
+    assert not answer["sources"] and not answer["reasoning"] and not answer["ai_error"]
+
+
+def test_local_model_does_not_render_thinking_as_teaching():
+    data = {"choices": [{"message": {"content": "<think>Internal notes.</think>\nTry a boundary value."}}]}
+    assert providers.parse_response(data, {"provider": "ollama", "protocol": "chat"}) == ("Try a boundary value.", "")
 
 
 @pytest.mark.parametrize(("provider", "model", "endpoint"), [
@@ -41,6 +69,7 @@ def test_provider_routes_and_payloads(fresh, monkeypatch, provider, model, endpo
 
     def reply(_client, url, headers, json):
         calls.append(url)
+        assert study_policy.RULES in (json.get("input") or json["messages"])[0]["content"]
         assert json["model"] == model
         if provider == "ollama":
             assert "Authorization" not in headers
@@ -193,6 +222,7 @@ def test_custom_endpoint_live_local_transport(fresh):
             assert path == "/ask" and token == "private-dummy-token"
             assert body["engine"] == "school" and body["params"]["limit"] == 2200
             assert "Explain a PID" in body["question"] and "private-dummy-token" not in str(body)
+            assert study_policy.RULES in body["question"]
             fresh.patch("/api/settings", json={"ai_mode": "offline"})
             assert not fresh.post("/api/settings/ai/test").json()["ok"]
             assert len(calls) == 2

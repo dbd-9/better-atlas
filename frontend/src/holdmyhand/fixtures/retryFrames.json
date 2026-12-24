@@ -1,0 +1,984 @@
+[
+ {
+  "id": "u4-flow-01",
+  "title": "Start with a START oval",
+  "requirement_ids": [
+   "req-u4-flowchart-task"
+  ],
+  "frame": {
+   "node_ids": [
+    "start"
+   ],
+   "edge_ids": [],
+   "active_ids": [
+    "start"
+   ]
+  }
+ },
+ {
+  "id": "u4-flow-02",
+  "title": "Input the first name",
+  "requirement_ids": [
+   "req-u4-inputs"
+  ],
+  "frame": {
+   "node_ids": [
+    "start",
+    "first"
+   ],
+   "edge_ids": [
+    "e1"
+   ],
+   "active_ids": [
+    "first",
+    "e1"
+   ]
+  }
+ },
+ {
+  "id": "u4-flow-03",
+  "title": "Input the last name",
+  "requirement_ids": [
+   "req-u4-inputs"
+  ],
+  "frame": {
+   "node_ids": [
+    "start",
+    "first",
+    "last"
+   ],
+   "edge_ids": [
+    "e1",
+    "e2"
+   ],
+   "active_ids": [
+    "last",
+    "e2"
+   ]
+  }
+ },
+ {
+  "id": "u4-flow-04",
+  "title": "Input the character count",
+  "requirement_ids": [
+   "req-u4-inputs"
+  ],
+  "frame": {
+   "node_ids": [
+    "start",
+    "first",
+    "last",
+    "count"
+   ],
+   "edge_ids": [
+    "e1",
+    "e2",
+    "e3"
+   ],
+   "active_ids": [
+    "count",
+    "e3"
+   ]
+  }
+ },
+ {
+  "id": "u4-flow-05",
+  "title": "Ask: is numChars a whole number?",
+  "requirement_ids": [
+   "req-u4-limits"
+  ],
+  "frame": {
+   "node_ids": [
+    "start",
+    "first",
+    "last",
+    "count",
+    "num_dec",
+    "num_err",
+    "range_dec"
+   ],
+   "edge_ids": [
+    "e1",
+    "e2",
+    "e3",
+    "e4",
+    "e5",
+    "e6"
+   ],
+   "active_ids": [
+    "num_dec",
+    "e5",
+    "e6"
+   ]
+  },
+  "pause_for": "prediction"
+ },
+ {
+  "id": "u4-flow-06",
+  "title": "Send a non-number back to the count",
+  "requirement_ids": [
+   "req-u4-limits"
+  ],
+  "frame": {
+   "node_ids": [
+    "start",
+    "first",
+    "last",
+    "count",
+    "num_dec",
+    "num_err",
+    "range_dec"
+   ],
+   "edge_ids": [
+    "e1",
+    "e2",
+    "e3",
+    "e4",
+    "e5",
+    "e6",
+    "e7"
+   ],
+   "active_ids": [
+    "num_err",
+    "e7"
+   ]
+  },
+  "pause_for": "retry"
+ },
+ {
+  "id": "u4-flow-07",
+  "title": "Check the range 5 to 15",
+  "requirement_ids": [
+   "req-u4-limits"
+  ],
+  "frame": {
+   "node_ids": [
+    "start",
+    "first",
+    "last",
+    "count",
+    "num_dec",
+    "num_err",
+    "range_dec",
+    "range_err",
+    "generate"
+   ],
+   "edge_ids": [
+    "e1",
+    "e2",
+    "e3",
+    "e4",
+    "e5",
+    "e6",
+    "e7",
+    "e8",
+    "e9"
+   ],
+   "active_ids": [
+    "range_dec",
+    "e8",
+    "e9"
+   ]
+  },
+  "pause_for": "prediction"
+ },
+ {
+  "id": "u4-flow-08",
+  "title": "Send an out-of-range count back",
+  "requirement_ids": [
+   "req-u4-limits"
+  ],
+  "frame": {
+   "node_ids": [
+    "start",
+    "first",
+    "last",
+    "count",
+    "num_dec",
+    "num_err",
+    "range_dec",
+    "range_err",
+    "generate"
+   ],
+   "edge_ids": [
+    "e1",
+    "e2",
+    "e3",
+    "e4",
+    "e5",
+    "e6",
+    "e7",
+    "e8",
+    "e9",
+    "e10"
+   ],
+   "active_ids": [
+    "range_err",
+    "e10"
+   ]
+  },
+  "pause_for": "retry"
+ },
+ {
+  "id": "u4-flow-09",
+  "title": "Generate the target",
+  "requirement_ids": [
+   "req-u4-generate"
+  ],
+  "frame": {
+   "node_ids": [
+    "start",
+    "first",
+    "last",
+    "count",
+    "num_dec",
+    "num_err",
+    "range_dec",
+    "range_err",
+    "generate"
+   ],
+   "edge_ids": [
+    "e1",
+    "e2",
+    "e3",
+    "e4",
+    "e5",
+    "e6",
+    "e7",
+    "e8",
+    "e9",
+    "e10"
+   ],
+   "active_ids": [
+    "generate"
+   ],
+   "variables": {
+    "numChars": 5,
+    "target": "ABCDE"
+   }
+  }
+ },
+ {
+  "id": "u4-flow-10",
+  "title": "Display the target",
+  "requirement_ids": [
+   "req-u4-display"
+  ],
+  "frame": {
+   "node_ids": [
+    "start",
+    "first",
+    "last",
+    "count",
+    "num_dec",
+    "num_err",
+    "range_dec",
+    "range_err",
+    "generate",
+    "show"
+   ],
+   "edge_ids": [
+    "e1",
+    "e2",
+    "e3",
+    "e4",
+    "e5",
+    "e6",
+    "e7",
+    "e8",
+    "e9",
+    "e10",
+    "e11"
+   ],
+   "active_ids": [
+    "show",
+    "e11"
+   ],
+   "outputs": [
+    "ABCDE"
+   ]
+  },
+  "pause_for": "output"
+ },
+ {
+  "id": "u4-flow-11",
+  "title": "Start the clock after the target",
+  "requirement_ids": [
+   "req-u4-timing"
+  ],
+  "frame": {
+   "node_ids": [
+    "start",
+    "first",
+    "last",
+    "count",
+    "num_dec",
+    "num_err",
+    "range_dec",
+    "range_err",
+    "generate",
+    "show",
+    "start_timer"
+   ],
+   "edge_ids": [
+    "e1",
+    "e2",
+    "e3",
+    "e4",
+    "e5",
+    "e6",
+    "e7",
+    "e8",
+    "e9",
+    "e10",
+    "e11",
+    "e12"
+   ],
+   "active_ids": [
+    "start_timer",
+    "e12"
+   ],
+   "variables": {
+    "startTime": 12.0
+   }
+  }
+ },
+ {
+  "id": "u4-flow-12",
+  "title": "Let the user type the attempt",
+  "requirement_ids": [
+   "req-u4-timing"
+  ],
+  "frame": {
+   "node_ids": [
+    "start",
+    "first",
+    "last",
+    "count",
+    "num_dec",
+    "num_err",
+    "range_dec",
+    "range_err",
+    "generate",
+    "show",
+    "start_timer",
+    "attempt"
+   ],
+   "edge_ids": [
+    "e1",
+    "e2",
+    "e3",
+    "e4",
+    "e5",
+    "e6",
+    "e7",
+    "e8",
+    "e9",
+    "e10",
+    "e11",
+    "e12",
+    "e13"
+   ],
+   "active_ids": [
+    "attempt",
+    "e13"
+   ],
+   "variables": {
+    "attempt": "ABXDY"
+   }
+  },
+  "pause_for": "input"
+ },
+ {
+  "id": "u4-flow-13",
+  "title": "Stop the clock and subtract",
+  "requirement_ids": [
+   "req-u4-timing"
+  ],
+  "frame": {
+   "node_ids": [
+    "start",
+    "first",
+    "last",
+    "count",
+    "num_dec",
+    "num_err",
+    "range_dec",
+    "range_err",
+    "generate",
+    "show",
+    "start_timer",
+    "attempt",
+    "stop_timer"
+   ],
+   "edge_ids": [
+    "e1",
+    "e2",
+    "e3",
+    "e4",
+    "e5",
+    "e6",
+    "e7",
+    "e8",
+    "e9",
+    "e10",
+    "e11",
+    "e12",
+    "e13",
+    "e14"
+   ],
+   "active_ids": [
+    "stop_timer",
+    "e14"
+   ],
+   "variables": {
+    "startTime": 12.0,
+    "stopTime": 19.5,
+    "elapsed": 7.5
+   },
+   "outputs": [
+    "7.5 seconds"
+   ]
+  },
+  "pause_for": "output"
+ },
+ {
+  "id": "u4-flow-14",
+  "title": "Initialise the counter and position",
+  "requirement_ids": [
+   "req-u4-accuracy"
+  ],
+  "frame": {
+   "node_ids": [
+    "start",
+    "first",
+    "last",
+    "count",
+    "num_dec",
+    "num_err",
+    "range_dec",
+    "range_err",
+    "generate",
+    "show",
+    "start_timer",
+    "attempt",
+    "stop_timer",
+    "init"
+   ],
+   "edge_ids": [
+    "e1",
+    "e2",
+    "e3",
+    "e4",
+    "e5",
+    "e6",
+    "e7",
+    "e8",
+    "e9",
+    "e10",
+    "e11",
+    "e12",
+    "e13",
+    "e14",
+    "e15"
+   ],
+   "active_ids": [
+    "init",
+    "e15"
+   ],
+   "variables": {
+    "correct": 0,
+    "position": 1
+   }
+  }
+ },
+ {
+  "id": "u4-flow-15",
+  "title": "Test the loop condition",
+  "requirement_ids": [
+   "req-u4-accuracy"
+  ],
+  "frame": {
+   "node_ids": [
+    "start",
+    "first",
+    "last",
+    "count",
+    "num_dec",
+    "num_err",
+    "range_dec",
+    "range_err",
+    "generate",
+    "show",
+    "start_timer",
+    "attempt",
+    "stop_timer",
+    "init",
+    "loop_dec"
+   ],
+   "edge_ids": [
+    "e1",
+    "e2",
+    "e3",
+    "e4",
+    "e5",
+    "e6",
+    "e7",
+    "e8",
+    "e9",
+    "e10",
+    "e11",
+    "e12",
+    "e13",
+    "e14",
+    "e15",
+    "e16"
+   ],
+   "active_ids": [
+    "loop_dec",
+    "e16"
+   ],
+   "variables": {
+    "position": 1,
+    "numChars": 5
+   }
+  },
+  "pause_for": "prediction"
+ },
+ {
+  "id": "u4-flow-16",
+  "title": "Compare the two characters at position",
+  "requirement_ids": [
+   "req-u4-accuracy"
+  ],
+  "frame": {
+   "node_ids": [
+    "start",
+    "first",
+    "last",
+    "count",
+    "num_dec",
+    "num_err",
+    "range_dec",
+    "range_err",
+    "generate",
+    "show",
+    "start_timer",
+    "attempt",
+    "stop_timer",
+    "init",
+    "loop_dec",
+    "match_dec",
+    "inc_correct",
+    "inc_pos"
+   ],
+   "edge_ids": [
+    "e1",
+    "e2",
+    "e3",
+    "e4",
+    "e5",
+    "e6",
+    "e7",
+    "e8",
+    "e9",
+    "e10",
+    "e11",
+    "e12",
+    "e13",
+    "e14",
+    "e15",
+    "e16",
+    "e17",
+    "e19",
+    "e20"
+   ],
+   "active_ids": [
+    "match_dec",
+    "e19",
+    "e20"
+   ],
+   "variables": {
+    "position": 1,
+    "target": "ABCDE",
+    "attempt": "ABXDY",
+    "correct": 0
+   }
+  },
+  "pause_for": "prediction"
+ },
+ {
+  "id": "u4-flow-17",
+  "title": "Count a matching position",
+  "requirement_ids": [
+   "req-u4-accuracy"
+  ],
+  "frame": {
+   "node_ids": [
+    "start",
+    "first",
+    "last",
+    "count",
+    "num_dec",
+    "num_err",
+    "range_dec",
+    "range_err",
+    "generate",
+    "show",
+    "start_timer",
+    "attempt",
+    "stop_timer",
+    "init",
+    "loop_dec",
+    "match_dec",
+    "inc_correct",
+    "inc_pos"
+   ],
+   "edge_ids": [
+    "e1",
+    "e2",
+    "e3",
+    "e4",
+    "e5",
+    "e6",
+    "e7",
+    "e8",
+    "e9",
+    "e10",
+    "e11",
+    "e12",
+    "e13",
+    "e14",
+    "e15",
+    "e16",
+    "e17",
+    "e19",
+    "e20"
+   ],
+   "active_ids": [
+    "inc_correct"
+   ],
+   "variables": {
+    "position": 1,
+    "target": "A",
+    "attempt": "A",
+    "correct": 1
+   }
+  }
+ },
+ {
+  "id": "u4-flow-18",
+  "title": "Keep the score on a mismatch",
+  "requirement_ids": [
+   "req-u4-accuracy"
+  ],
+  "frame": {
+   "node_ids": [
+    "start",
+    "first",
+    "last",
+    "count",
+    "num_dec",
+    "num_err",
+    "range_dec",
+    "range_err",
+    "generate",
+    "show",
+    "start_timer",
+    "attempt",
+    "stop_timer",
+    "init",
+    "loop_dec",
+    "match_dec",
+    "inc_correct",
+    "inc_pos"
+   ],
+   "edge_ids": [
+    "e1",
+    "e2",
+    "e3",
+    "e4",
+    "e5",
+    "e6",
+    "e7",
+    "e8",
+    "e9",
+    "e10",
+    "e11",
+    "e12",
+    "e13",
+    "e14",
+    "e15",
+    "e16",
+    "e17",
+    "e19",
+    "e20"
+   ],
+   "active_ids": [
+    "match_dec",
+    "e20"
+   ],
+   "variables": {
+    "position": 3,
+    "target": "C",
+    "attempt": "X",
+    "correct": 2
+   }
+  },
+  "pause_for": "prediction"
+ },
+ {
+  "id": "u4-flow-19",
+  "title": "Advance position and return to the loop",
+  "requirement_ids": [
+   "req-u4-accuracy"
+  ],
+  "frame": {
+   "node_ids": [
+    "start",
+    "first",
+    "last",
+    "count",
+    "num_dec",
+    "num_err",
+    "range_dec",
+    "range_err",
+    "generate",
+    "show",
+    "start_timer",
+    "attempt",
+    "stop_timer",
+    "init",
+    "loop_dec",
+    "match_dec",
+    "inc_correct",
+    "inc_pos"
+   ],
+   "edge_ids": [
+    "e1",
+    "e2",
+    "e3",
+    "e4",
+    "e5",
+    "e6",
+    "e7",
+    "e8",
+    "e9",
+    "e10",
+    "e11",
+    "e12",
+    "e13",
+    "e14",
+    "e15",
+    "e16",
+    "e17",
+    "e19",
+    "e20",
+    "e21",
+    "e22"
+   ],
+   "active_ids": [
+    "inc_pos",
+    "e21",
+    "e22"
+   ],
+   "variables": {
+    "position": 4,
+    "correct": 2
+   }
+  }
+ },
+ {
+  "id": "u4-flow-20",
+  "title": "Leave the loop when position passes numChars",
+  "requirement_ids": [
+   "req-u4-accuracy"
+  ],
+  "frame": {
+   "node_ids": [
+    "start",
+    "first",
+    "last",
+    "count",
+    "num_dec",
+    "num_err",
+    "range_dec",
+    "range_err",
+    "generate",
+    "show",
+    "start_timer",
+    "attempt",
+    "stop_timer",
+    "init",
+    "loop_dec",
+    "match_dec",
+    "inc_correct",
+    "inc_pos",
+    "out"
+   ],
+   "edge_ids": [
+    "e1",
+    "e2",
+    "e3",
+    "e4",
+    "e5",
+    "e6",
+    "e7",
+    "e8",
+    "e9",
+    "e10",
+    "e11",
+    "e12",
+    "e13",
+    "e14",
+    "e15",
+    "e16",
+    "e17",
+    "e19",
+    "e20",
+    "e21",
+    "e22",
+    "e18"
+   ],
+   "active_ids": [
+    "loop_dec",
+    "e18",
+    "out"
+   ],
+   "variables": {
+    "position": 6,
+    "numChars": 5,
+    "correct": 3
+   }
+  }
+ },
+ {
+  "id": "u4-flow-21",
+  "title": "Display the three required outputs",
+  "requirement_ids": [
+   "req-u4-outputs"
+  ],
+  "frame": {
+   "node_ids": [
+    "start",
+    "first",
+    "last",
+    "count",
+    "num_dec",
+    "num_err",
+    "range_dec",
+    "range_err",
+    "generate",
+    "show",
+    "start_timer",
+    "attempt",
+    "stop_timer",
+    "init",
+    "loop_dec",
+    "match_dec",
+    "inc_correct",
+    "inc_pos",
+    "out"
+   ],
+   "edge_ids": [
+    "e1",
+    "e2",
+    "e3",
+    "e4",
+    "e5",
+    "e6",
+    "e7",
+    "e8",
+    "e9",
+    "e10",
+    "e11",
+    "e12",
+    "e13",
+    "e14",
+    "e15",
+    "e16",
+    "e17",
+    "e19",
+    "e20",
+    "e21",
+    "e22",
+    "e18"
+   ],
+   "active_ids": [
+    "out"
+   ],
+   "variables": {
+    "elapsed": 7.5,
+    "correct": 3,
+    "numChars": 5
+   },
+   "outputs": [
+    "Ada Lovelace",
+    "7.5 seconds",
+    "3 of 5"
+   ]
+  },
+  "pause_for": "output"
+ },
+ {
+  "id": "u4-flow-22",
+  "title": "Finish with END",
+  "requirement_ids": [
+   "req-u4-outputs",
+   "req-u4-flowchart-task"
+  ],
+  "frame": {
+   "node_ids": [
+    "start",
+    "first",
+    "last",
+    "count",
+    "num_dec",
+    "num_err",
+    "range_dec",
+    "range_err",
+    "generate",
+    "show",
+    "start_timer",
+    "attempt",
+    "stop_timer",
+    "init",
+    "loop_dec",
+    "match_dec",
+    "inc_correct",
+    "inc_pos",
+    "out",
+    "end"
+   ],
+   "edge_ids": [
+    "e1",
+    "e2",
+    "e3",
+    "e4",
+    "e5",
+    "e6",
+    "e7",
+    "e8",
+    "e9",
+    "e10",
+    "e11",
+    "e12",
+    "e13",
+    "e14",
+    "e15",
+    "e16",
+    "e17",
+    "e19",
+    "e20",
+    "e21",
+    "e22",
+    "e18",
+    "e23"
+   ],
+   "active_ids": [
+    "end",
+    "e23"
+   ]
+  }
+ }
+]

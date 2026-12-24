@@ -11,6 +11,10 @@ import { Markdown } from '../components/ui'
 import { cls, formatWhen } from '../utils'
 import type { ChatMessage, Source } from '../types'
 
+function citedSources(message: ChatMessage) {
+  return message.sources?.filter(source => message.content.includes(`[${source.id}]`)) ?? []
+}
+
 const SUGGESTED_FALLBACK: Record<string, string[]> = {
   all: ['Teach me how to write a Distinction PID step by step', 'Walk me through BCS flowcharts and quiz me one step at a time', 'Break down how to write a 6/6 Unit 4 test plan'],
   unit4: ['Break down how to write a 6/6 Unit 4 test plan', 'Teach me validation retry loops in Python with examples'],
@@ -85,7 +89,7 @@ export default function Tutor() {
     try {
       const d = await get(`/tutor/conversations/${id}`)
       const msgs: ChatMessage[] = (d.messages || []).map((m: any) => ({
-        id: m.id, role: m.role, content: m.content, sources: m.sources || [], created_at: m.created_at,
+        id: m.id, role: m.role, content: m.content, sources: citedSources(m), created_at: m.created_at, refused: m.refused,
       }))
       setMessages(msgs)
       scrollBottom()
@@ -127,7 +131,7 @@ export default function Tutor() {
       const res = await post('/tutor/chat', { message: text, conversation_id: activeId, use_web: useWeb && aiInfo?.mode !== 'offline', unit_filter: unitFilter })
       setActiveId(res.conversation_id)
       setMessages((prev) => prev.map((m) => m.id === pendingId ? {
-        id: res.message.id, role: 'assistant', content: res.message.content, sources: res.message.sources || [],
+        id: res.message.id, role: 'assistant', content: res.message.content, sources: citedSources(res.message), refused: res.message.refused,
         created_at: res.message.created_at, used_ai: res.used_ai, web_used: res.web_used, online: res.online, mode: res.mode,
         ai_configured: res.ai_configured, ai_error: res.ai_error,
       } : m))
@@ -152,7 +156,7 @@ export default function Tutor() {
   const currentSuggestions = suggestions[unitFilter]?.length ? suggestions[unitFilter] : SUGGESTED_FALLBACK[unitFilter] || SUGGESTED_FALLBACK.all
   const offlineMode = aiInfo?.mode === 'offline'
   const aiStatusText = offlineMode ? 'Offline mode · units only' : aiInfo?.configured ? `Online · ${aiInfo.model_label || aiInfo.model}` : 'Online · API key needed'
-  const aiHeadline = offlineMode ? 'Offline mode — answers come from your units only' : aiInfo?.configured ? `Grounded in your library, lessons & examiner reports${useWeb ? ' · web fallback on' : ''}` : 'Online mode without a key — currently showing local source summaries'
+  const aiHeadline = offlineMode ? 'Offline mode · local revision guide' : aiInfo?.configured ? `BTEC Level 3 Computing${useWeb ? ' · web fallback on' : ''}` : 'Local revision guide'
 
   return (
     <div className="page wide tutor-page">
@@ -208,8 +212,8 @@ export default function Tutor() {
               <WifiOff size={14} />
               <span>
                 {offlineMode
-                  ? 'Offline mode is on: answers use your units and built-in lessons only, with no AI or web requests.'
-                  : 'Online mode is on but there’s no API key yet — answers are local source summaries. Add your provider’s API key in Settings → AI, or switch to Offline in the top bar.'}
+                  ? 'Practise with your Unit 3 and 4 materials and built-in lessons. AI and web search are off.'
+                  : 'Practise with built-in lessons or connect an AI provider for personalised feedback.'}
               </span>
               <button className="btn btn-ghost btn-sm" onClick={() => navigate('/settings#ai')}>AI settings <ArrowUpRight /></button>
             </div>
@@ -244,33 +248,37 @@ export default function Tutor() {
                     {m.pending ? (
                       <div className="msg-typing">
                         <span className="typing-dots"><i /><i /><i /></span>
-                        {useWeb && !offlineMode ? 'Checking your sources and the web…' : 'Checking your sources…'}
+                        Preparing your answer…
                       </div>
+                    ) : m.refused ? (
+                      <p>{m.content}</p>
                     ) : (
                       <>
                         <Markdown>{m.content}</Markdown>
                         {m.sources && m.sources.length > 0 && (
-                          <div className="msg-sources">
-                            <span className="msg-sources-label">Sources</span>
-                            {m.sources.map((s) => s.kind === 'web' ? (
-                              <a key={s.id} className="source-chip web" href={s.url} target="_blank" rel="noreferrer" title={`${s.title} (${s.locator})${s.snippet ? ' — ' + s.snippet : ''}`}>
-                                <Globe size={12} /> <b>{s.id}</b> {s.title ? (s.title.length > 44 ? s.title.slice(0, 43) + '…' : s.title) : s.locator}
-                              </a>
-                            ) : (
-                              <button key={s.id} className="source-chip" onClick={() => goSource(s)} title={s.locator}>
-                                {s.kind === 'file' ? <FileText size={12} /> : s.kind === 'lesson' ? <GraduationCap size={12} /> : <Lightbulb size={12} />}
-                                <b>{s.id}</b> {s.title}
-                                {s.scope === 'general' && <span className="badge" style={{ marginLeft: 4, fontSize: 10, padding: '1px 5px', background: 'rgba(15,118,110,0.14)', color: 'inherit' }}>General</span>}
-                              </button>
-                            ))}
-                          </div>
+                          <details className="msg-references">
+                            <summary>{m.sources.length === 1 ? '1 source' : `${m.sources.length} sources`}</summary>
+                            <div className="msg-sources">
+                              {m.sources.map((s) => s.kind === 'web' ? (
+                                <a key={s.id} className="source-chip web" href={s.url} target="_blank" rel="noreferrer" title={`${s.title} (${s.locator})${s.snippet ? ' — ' + s.snippet : ''}`}>
+                                  <Globe size={12} /> <b>{s.id}</b> {s.title ? (s.title.length > 44 ? s.title.slice(0, 43) + '…' : s.title) : s.locator}
+                                </a>
+                              ) : (
+                                <button key={s.id} className="source-chip" onClick={() => goSource(s)} title={s.locator}>
+                                  {s.kind === 'file' ? <FileText size={12} /> : s.kind === 'lesson' ? <GraduationCap size={12} /> : <Lightbulb size={12} />}
+                                  <b>{s.id}</b> {s.title}
+                                  {s.scope === 'general' && <span className="badge" style={{ marginLeft: 4, fontSize: 10, padding: '1px 5px', background: 'rgba(15,118,110,0.14)', color: 'inherit' }}>General</span>}
+                                </button>
+                              ))}
+                            </div>
+                          </details>
                         )}
                         <div className="msg-meta">
-                          {m.used_ai === false && <span className="badge outline">Local summary</span>}
+                          {m.used_ai === false && <span className="badge outline">Revision guide</span>}
                           {m.web_used && <span className="badge unit4"><Globe size={11} /> Web used</span>}
                           {m.mode === 'offline' && <span className="badge outline">Offline mode — units only</span>}
                           {m.mode !== 'offline' && m.online === false && <span className="badge orange">Offline — units only</span>}
-                          {m.ai_error && <span className="badge orange" title={m.ai_error}>AI unavailable — source summary</span>}
+                          {m.ai_error && <span className="badge orange" title={m.ai_error}>AI unavailable</span>}
                           {m.created_at && <span>{formatWhen(m.created_at)}</span>}
                         </div>
                       </>

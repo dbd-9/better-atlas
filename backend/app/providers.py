@@ -150,8 +150,16 @@ def build_payload(cfg: dict[str, Any], messages: list[dict[str, str]], temperatu
     return payload
 
 
+class ProviderRefusal(Exception):
+    """A provider explicitly declined, as distinct from a broken response."""
+
+
 def _text(content: Any) -> str:
+    if isinstance(content, dict) and content.get("refusal"):
+        raise ProviderRefusal()
     if isinstance(content, list):
+        if any(isinstance(p, dict) and p.get("type") == "refusal" for p in content):
+            raise ProviderRefusal()
         content = "".join(str(p.get("text", "")) for p in content if isinstance(p, dict))
     return content.strip() if isinstance(content, str) else ""
 
@@ -159,18 +167,30 @@ def _text(content: Any) -> str:
 def parse_response(data: Any, cfg: dict[str, Any]) -> tuple[str, str]:
     fmt = protocol(cfg)
     reasoning = ""
+    if isinstance(data, dict) and (data.get("refusal") or data.get("finish_reason") == "content_filter"):
+        raise ProviderRefusal()
     if fmt == "responses":
-        content = _text(data.get("output_text")) or "\n".join(
+        if (data.get("incomplete_details") or {}).get("reason") == "content_filter":
+            raise ProviderRefusal()
+        messages = "\n".join(
             _text(item["content"]) for item in data.get("output", []) if item.get("type") == "message"
         )
+        content = _text(data.get("output_text")) or messages
     elif fmt == "json":
         for key in cfg["template"]["response_path"].split("."):
             data = data[int(key)] if isinstance(data, list) else data[key]
         content = _text(data)
     else:
-        message = data["choices"][0]["message"]
+        choice = data["choices"][0]
+        if choice.get("finish_reason") == "content_filter":
+            raise ProviderRefusal()
+        message = choice["message"]
+        if message.get("refusal"):
+            raise ProviderRefusal()
         content = _text(message.get("content"))
         reasoning = _text(message.get("reasoning_content") or message.get("reasoning"))
+    # Some local models put private scratch work inside the answer string.
+    content = re.sub(r"<think>.*?(?:</think>|$)", "", content, flags=re.I | re.S)
     if not content.strip():
         raise ValueError("empty content")
     return content.strip(), reasoning

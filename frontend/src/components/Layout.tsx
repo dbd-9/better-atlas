@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  BookOpen, Calendar, ClipboardCheck, Code2, Command, Compass, Dices, FileQuestion, FileSearch, Flame, FlaskConical, GraduationCap, HandHeart, LayoutDashboard, Library,
+  BookOpen, Calendar, ClipboardCheck, Code2, Command, Compass, Dices, FileQuestion, FileSearch, Flame, FlaskConical, GanttChartSquare, GraduationCap, HandHeart, LayoutDashboard, Library,
   Layers, Menu, MessageCircle, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings, Sparkles, Sun, TrendingUp, Upload, Wifi, WifiOff,
   Wrench, ClipboardList, X, Zap, ArrowRight,
 } from 'lucide-react'
@@ -29,13 +29,14 @@ const SHARED_NAV = [
   { to: '/session', label: 'Guided Session', icon: Compass },
   { to: '/gambling', label: 'Gambling', icon: Dices },
   { to: '/holdmyhand', label: 'HoldMyHand', icon: HandHeart },
+  { to: '/gantt', label: 'Gantt Studio', icon: GanttChartSquare },
   { to: '/library', label: 'Library', icon: Library, badgeKey: 'pending' },
   { to: '/tutor', label: 'Tutor', icon: Sparkles },
 ]
 
 const PAGE_TITLES: Record<string, string> = {
   '/': 'Overview', '/schedule': 'Schedule & Calendar', '/session': 'Guided Session', '/library': 'Library', '/learn': 'Learn', '/practice': 'Practice',
-  '/review': 'Post-exam review', '/tutor': 'Tutor', '/holdmyhand': 'HoldMyHand', '/grades': 'Grades', '/settings': 'Settings', '/gambling': 'Gambling', '/mock': 'Timed mock',
+  '/review': 'Post-exam review', '/tutor': 'Tutor', '/holdmyhand': 'HoldMyHand', '/gantt': 'Gantt Studio', '/grades': 'Grades', '/settings': 'Settings', '/gambling': 'Gambling', '/mock': 'Timed mock',
 }
 
 interface CmdItem { label: string; sub?: string; to: string; unit?: ActiveUnit; icon: React.ComponentType<{ className?: string }>; keywords?: string }
@@ -48,6 +49,7 @@ const CMDS: CmdItem[] = [
   { label: 'Guided Session', sub: 'Step-by-step study coach with live timer & checklist', to: '/session', icon: Compass, keywords: 'guided session coach timer handholding' },
   { label: 'HoldMyHand', sub: 'Guided walkthrough of the Unit 4 & Unit 3 exams', to: '/holdmyhand', icon: HandHeart, keywords: 'tutorial walkthrough guide exam pid code hold my hand' },
   { label: 'Gambling', sub: 'Seven games, bets on yourself and the coin shop', to: '/gambling', icon: Dices, keywords: 'arcade casino roulette blackjack plinko mines crash reels climb coins gamble slots shop bet sound treats' },
+  { label: 'Gantt Studio', sub: 'Microsoft Project-style scheduling, resources & costs', to: '/gantt', icon: GanttChartSquare, keywords: 'gantt project scheduling resources cost budget mpp xml timeline' },
   { label: 'Library', sub: 'Files, ZIPs and universal textbooks', to: '/library', icon: Library, keywords: 'upload files sources' },
   { label: 'Learn · Unit 4', sub: 'Unit 4 modules and examiner insights', to: '/learn?unit=unit4', unit: 'unit4', icon: GraduationCap, keywords: 'lessons revision unit 4' },
   { label: 'Learn · Unit 3', sub: 'Unit 3 modules and examiner insights', to: '/learn?unit=unit3', unit: 'unit3', icon: GraduationCap, keywords: 'lessons revision unit 3' },

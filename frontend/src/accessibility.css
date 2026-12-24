@@ -1,0 +1,53 @@
+/* Device-local accessibility and display overrides. They never change project data. */
+html[data-contrast="high"] {
+  --border: #5b6472;
+  --text-2: #2b303a;
+  --surface-2: #ffffff;
+}
+html[data-theme="dark"][data-contrast="high"] {
+  --border: #8a94a6;
+  --text-2: #e3e8f0;
+  --surface-2: #171a20;
+}
+html[data-contrast="high"] .card,
+html[data-contrast="high"] .btn,
+html[data-contrast="high"] input,
+html[data-contrast="high"] select,
+html[data-contrast="high"] textarea {
+  border-width: 1.5px !important;
+}
+html[data-reduced-transparency="true"] * {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html[data-large-touch="true"] button,
+html[data-large-touch="true"] a.btn,
+html[data-large-touch="true"] .icon-btn,
+html[data-large-touch="true"] select,
+html[data-large-touch="true"] input {
+  min-height: 44px;
+}
+html[data-large-touch="true"] .chip,
+html[data-large-touch="true"] .badge {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+html.atlas-reduced-motion *,
+html.atlas-reduced-motion *::before,
+html.atlas-reduced-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+body {
+  zoom: var(--ui-scale, 1);
+}

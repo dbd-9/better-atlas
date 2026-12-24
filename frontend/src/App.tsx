@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import { ThemeProvider, useTheme } from './theme'
+import { PreferencesProvider, usePreferences } from './preferences'
 import { UnitProvider } from './unitContext'
 import { ToastProvider } from './components/toast'
 import Layout from './components/Layout'
@@ -20,35 +21,47 @@ import Mock from './pages/Mock'
 import Schedule from './pages/Schedule'
 import GuidedSession from './pages/GuidedSession'
 import { GuidedSessionProvider } from './sessionContext'
+import GanttStudioPage from './pages/GanttStudioPage'
 
-import { get } from './api'
 import { ErrorState, Spinner } from './components/ui'
 import Setup from './setup/Setup'
 import type { SettingsData } from './setup/types'
 
-function Startup({ reopen = false }: { reopen?: boolean }) {
-  const [settings, setSettings] = useState<SettingsData | null>(null)
-  const [error, setError] = useState('')
-  const [attempt, setAttempt] = useState(0)
+function StandaloneStartup() {
+  const { settings, loading, error, reload } = usePreferences()
   const { setPref } = useTheme()
   const navigate = useNavigate()
   useEffect(() => {
-    const controller = new AbortController()
-    setError('')
-    get<SettingsData>('/settings', controller.signal).then(data => {
-      if (controller.signal.aborted) return
-      // A device's own preference takes priority. On a new browser use the saved default.
+    if (settings) {
       try {
-        if (!localStorage.getItem('atlas-theme')) setPref(data.theme, false)
-      } catch { setPref(data.theme, false) }
-      setSettings(data)
-    }).catch(e => { if (!controller.signal.aborted) setError(e.message) })
-    return () => controller.abort()
-  }, [attempt])
-  if (error) return <div className="setup-stage"><ErrorState message={error} onRetry={() => setAttempt(n => n + 1)} /></div>
+        if (!localStorage.getItem('atlas-theme')) setPref((settings as any).theme || 'system', false)
+      } catch { setPref((settings as any).theme || 'system', false) }
+    }
+  }, [settings, setPref])
+  if (error && !settings) return <div className="setup-stage"><ErrorState message={error} onRetry={reload} /></div>
   if (!settings) return <div className="setup-stage"><Spinner size={28} /></div>
-  if (!settings.setup_complete || reopen) return <Setup settings={settings} onFinish={() => {
-    setSettings({ ...settings, setup_complete: true })
+  if (!settings.setup_complete) return <Setup settings={settings as unknown as SettingsData} onFinish={() => { reload(); navigate('/holdmyhand', { replace: true }) }} />
+  return <HoldMyHand />
+}
+
+function Startup({ reopen = false }: { reopen?: boolean }) {
+  const { settings, loading, error, reload } = usePreferences()
+  const [done, setDone] = useState(false)
+  const { setPref } = useTheme()
+  const navigate = useNavigate()
+  useEffect(() => {
+    if (settings && !done) {
+      try {
+        if (!localStorage.getItem('atlas-theme')) setPref((settings as any).theme || 'system', false)
+      } catch { setPref((settings as any).theme || 'system', false) }
+    }
+  }, [settings, done, setPref])
+  if (error && !settings) return <div className="setup-stage"><ErrorState message={error} onRetry={reload} /></div>
+  if (loading && !settings) return <div className="setup-stage"><Spinner size={28} /></div>
+  if (!settings) return <div className="setup-stage"><Spinner size={28} /></div>
+  if ((!settings.setup_complete && !done) || (reopen && !done)) return <Setup settings={settings as unknown as SettingsData} onFinish={() => {
+    setDone(true)
+    reload()
     navigate('/', { replace: true })
   }} />
   return <Layout />
@@ -57,36 +70,39 @@ function Startup({ reopen = false }: { reopen?: boolean }) {
 export default function App() {
   return (
     <ThemeProvider>
-      <ToastProvider>
-        <BrowserRouter>
-          <UnitProvider>
-            <GuidedSessionProvider>
+      <PreferencesProvider>
+        <ToastProvider>
+          <BrowserRouter>
+            <UnitProvider>
+              <GuidedSessionProvider>
               <Routes>
-              <Route path="/setup" element={<Startup key="reopen" reopen />} />
-              <Route element={<Startup key="default" />}>
-                <Route path="/" element={<Dashboard />} />
-                <Route path="/library" element={<Library />} />
-                <Route path="/learn" element={<Learn />} />
-                <Route path="/learn/:lessonId" element={<Lesson />} />
-                <Route path="/practice" element={<Practice />} />
-                <Route path="/review" element={<ReviewHome />} />
-                <Route path="/review/:reviewId" element={<ReviewDetail />} />
-                <Route path="/tutor" element={<Tutor />} />
-                <Route path="/holdmyhand" element={<HoldMyHand />} />
-                <Route path="/grades" element={<Grades />} />
-                <Route path="/gambling" element={<Gambling />} />
-                <Route path="/mock" element={<Mock />} />
-                <Route path="/schedule" element={<Schedule />} />
-                <Route path="/session" element={<GuidedSession />} />
-                <Route path="/arcade" element={<Navigate to="/gambling" replace />} />
-                <Route path="/settings" element={<Settings />} />
-                <Route path="*" element={<Navigate to="/" replace />} />
-              </Route>
+                <Route path="/setup" element={<Startup key="reopen" reopen />} />
+                <Route path="/holdmyhand" element={<StandaloneStartup />} />
+                <Route element={<Startup key="default" />}>
+                  <Route path="/" element={<Dashboard />} />
+                  <Route path="/library" element={<Library />} />
+                  <Route path="/learn" element={<Learn />} />
+                  <Route path="/learn/:lessonId" element={<Lesson />} />
+                  <Route path="/practice" element={<Practice />} />
+                  <Route path="/review" element={<ReviewHome />} />
+                  <Route path="/review/:reviewId" element={<ReviewDetail />} />
+                  <Route path="/tutor" element={<Tutor />} />
+                  <Route path="/gantt" element={<GanttStudioPage />} />
+                  <Route path="/grades" element={<Grades />} />
+                  <Route path="/gambling" element={<Gambling />} />
+                  <Route path="/mock" element={<Mock />} />
+                  <Route path="/schedule" element={<Schedule />} />
+                  <Route path="/session" element={<GuidedSession />} />
+                  <Route path="/arcade" element={<Navigate to="/gambling" replace />} />
+                  <Route path="/settings" element={<Settings />} />
+                  <Route path="*" element={<Navigate to="/" replace />} />
+                </Route>
               </Routes>
-            </GuidedSessionProvider>
-          </UnitProvider>
-        </BrowserRouter>
-      </ToastProvider>
+              </GuidedSessionProvider>
+            </UnitProvider>
+          </BrowserRouter>
+        </ToastProvider>
+      </PreferencesProvider>
     </ThemeProvider>
   )
 }

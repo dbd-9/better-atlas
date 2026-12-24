@@ -364,7 +364,7 @@ def build_calendar(
         paused = _paused(conn, iso)
         phase, phase_label = _phase(cal, step)
 
-        picks = [] if paused else _select(step, cap, cal, scores, mocks, marks, previous, used)
+        picks = [] if paused or not cap else _select(step, cap, cal, scores, mocks, marks, previous, used)
 
         if step >= start_d:
             tasks: list[dict[str, Any]] = []
