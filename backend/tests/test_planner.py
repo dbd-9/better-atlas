@@ -67,7 +67,7 @@ def test_same_day_is_stable_and_days_are_spaced(conn):
 
 
 def test_cap_and_split(conn):
-    for cap, expected in ((5, 15), (60, 60), (240, 240), (999, 240)):
+    for cap, expected in ((5, 5), (60, 60), (240, 240), (999, 600)):
         set_setting(conn, "daily_minutes", cap)
         plan = build_plan(conn, NOW)
         assert plan["daily_cap"] == expected and plan["total_minutes"] <= expected

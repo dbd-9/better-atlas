@@ -1265,7 +1265,7 @@ def _revision_points(text: str) -> list[str]:
         if not sentence.endswith((".", "!", "?")) or _BOILERPLATE.search(sentence):
             continue
         terms = set(_REVISION_TERMS.findall(sentence.lower()))
-        if not terms or study_policy.unsafe_output(raw):
+        if not terms or study_policy.unsafe_material(raw):
             continue
         score = min(3, len(terms)) + 4 * bool(_ADVICE.search(sentence))
         ranked.append((score, sentence))

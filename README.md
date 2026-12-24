@@ -589,7 +589,7 @@ atlas/
       routes/             one APIRouter per area: core, lessons, practice, library, tutor, review
       ai.py               AI runtime (DB settings/.env), Revision Guide skill loader, follow-up retrieval,
                           BTEC acronym expansion, smart web fallback, key scoping, provider requests
-      study_policy.py     Shared BTEC Level 3 Computing study boundaries and response checks
+      study_policy.py     Shared Tutor topic helpers (the original refusal rules are off)
       skills/
         revision-guide/
           SKILL.md        Atlas Revision Guide active teaching skill loaded by Tutor

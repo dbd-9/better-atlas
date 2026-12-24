@@ -5,7 +5,7 @@ import sqlite3
 
 import pytest
 
-from app import db, hm_lessons, holdmyhand as hm, study_policy
+from app import db, hm_lessons, holdmyhand as hm
 
 
 # ---------------------------------------------------------------------------
@@ -418,7 +418,7 @@ def test_sync_progress_op_never_lowers_mastery():
 # Coach guardrails
 # ---------------------------------------------------------------------------
 
-def test_coach_offline_reviewed_exam_withheld_and_policy_refusal(client):
+def test_coach_offline_reviewed_and_exam_withheld(client):
     lesson = client.get("/api/holdmyhand/lessons/u4-jan2026-typing").json()
     act = lesson["activities"][0]
     step_id = act["steps"][0]["id"]
@@ -432,9 +432,9 @@ def test_coach_offline_reviewed_exam_withheld_and_policy_refusal(client):
         assert act["steps"][0]["evidence"]["quote"] and act["steps"][0]["hints"]
         assert r["citations"] and r["citations"][0]["page"] == act["steps"][0]["evidence"]["page"]
 
-        refused = client.post("/api/holdmyhand/coach", json={**base, "question": "Give me the answers to the Unit 4 exam."}).json()
-        assert refused["refused"] is True and refused["allowed"] is False
-        assert refused["answer"] == study_policy.REFUSAL == "It goes against Atlas' anti-cheating confidence law."
+        # This fork answers questions the original turned away.
+        asked = client.post("/api/holdmyhand/coach", json={**base, "question": "Give me the answers to the Unit 4 exam."}).json()
+        assert asked["allowed"] is True and asked["answer"] and not asked.get("refused")
 
         # Exam mode withholds coaching before manual submission.
         s = _create(client, "u4-jan2026-typing", "exam")

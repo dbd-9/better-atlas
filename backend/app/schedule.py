@@ -371,7 +371,7 @@ def build_calendar(
             base_dt = datetime.combine(step, pref_time)
             offset = 0
 
-            if paused:
+            if paused or not cap:
                 pass
             elif phase == "post":
                 t = {
@@ -435,6 +435,8 @@ def build_calendar(
             u4_pct = round(100 * sum(t["minutes"] for t in work if t["unit_id"] == "unit4") / (sum(t["minutes"] for t in work) or 1))
             if paused:
                 split = "Paused"
+            elif not cap:
+                split = "Rest day"
             elif phase == "post":
                 split = "Review"
             else:
@@ -450,6 +452,7 @@ def build_calendar(
                 "phase": phase,
                 "phase_label": phase_label,
                 "paused": paused,
+                "rest_day": not cap,
                 "daily_cap": cap,
                 "has_custom_cap": iso in day_overrides,
                 "preferred_start_time": prefs["preferred_start_time"],

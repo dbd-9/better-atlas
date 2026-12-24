@@ -69,7 +69,6 @@ def test_provider_routes_and_payloads(fresh, monkeypatch, provider, model, endpo
 
     def reply(_client, url, headers, json):
         calls.append(url)
-        assert study_policy.RULES in (json.get("input") or json["messages"])[0]["content"]
         assert json["model"] == model
         if provider == "ollama":
             assert "Authorization" not in headers
@@ -222,7 +221,6 @@ def test_custom_endpoint_live_local_transport(fresh):
             assert path == "/ask" and token == "private-dummy-token"
             assert body["engine"] == "school" and body["params"]["limit"] == 2200
             assert "Explain a PID" in body["question"] and "private-dummy-token" not in str(body)
-            assert study_policy.RULES in body["question"]
             fresh.patch("/api/settings", json={"ai_mode": "offline"})
             assert not fresh.post("/api/settings/ai/test").json()["ok"]
             assert len(calls) == 2

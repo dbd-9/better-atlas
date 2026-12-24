@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 
-from app import ai, study_policy
+from app import ai
 
 
 def test_ai_classification_refines_pending_file(client, monkeypatch):
@@ -40,7 +40,6 @@ def test_ai_classification_refines_pending_file(client, monkeypatch):
     assert f["sort_reason"].startswith("Atlas AI:")
     assert f["confidence"] == 0.91
     assert "notes_unknown.txt" in captured["messages"][1]["content"]
-    assert study_policy.RULES in captured["messages"][0]["content"]
     client.delete(f"/api/library/files/{fid}")
 
 

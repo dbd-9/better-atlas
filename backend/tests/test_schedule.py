@@ -144,3 +144,18 @@ def test_schedule_api_endpoints(tmp_path, monkeypatch):
         again = client.post("/api/schedule/plan/complete", json={"task_key": today_key}).json()
         assert again["completed"] == []
         assert next(t for t in again["plan"]["tasks"] if t["key"] == today_key)["done"] is True
+
+
+def test_rest_day_plans_nothing_unless_the_date_has_its_own_minutes(conn):
+    from app.preferences import update_section
+
+    update_section(conn, "study_schedule", {"rest_days": ["sun"]})
+    sunday, monday = build_calendar(conn, start_date_str="2026-12-27", days=2, now=NOW)["days"][:2]
+    assert sunday["rest_day"] and sunday["tasks"] == [] and sunday["split_label"] == "Rest day"
+    assert not monday["rest_day"] and monday["tasks"]
+    plan = build_plan(conn, datetime(2026, 12, 27, 9))
+    assert plan["rest_day"] and plan["tasks"] == []
+
+    update_schedule_prefs(conn, day_minutes={"2026-12-27": 45})
+    sunday = build_calendar(conn, start_date_str="2026-12-27", days=1, now=NOW)["days"][0]
+    assert not sunday["rest_day"] and sunday["tasks"]
